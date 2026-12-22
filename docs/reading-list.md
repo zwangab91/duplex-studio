@@ -1,6 +1,6 @@
 # Reading list from the opportunity study
 
-[Decision history](session-history.md) · [Pilot](pilot.md) · [Opportunity map](../.agents/skills/duplex-product/references/market-map.md)
+[Full study](../research/When-a-Face-Matters.pdf) · [Decision Lab](../research/Duplex-Decision-Lab.html) · [Decision history](session-history.md) · [Pilot](pilot.md) · [Opportunity map](../.agents/skills/duplex-product/references/market-map.md)
 
 These 60 public links were collected for the December 2026 study. Short descriptions identify what to look for in each source. They are reading aids, not exact bibliographic titles. URLs, prices and product availability can change. Recheck any decision-critical details.
 

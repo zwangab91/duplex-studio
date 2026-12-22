@@ -10,6 +10,8 @@ Look for paid-media agencies with at least six client-facing staff, recurring li
 
 ## Run a two-minute rehearsal
 
+For four ready-made cases, open [Duplex Decision Lab](../research/Duplex-Decision-Lab.html) locally and choose **Pilot kit**. It generates separate learner reports and facilitator briefs. Keep the scoring key and participant assignments with the facilitator.
+
 Give the learner only this table and a request to defend next month's budget. The AI plays the **client**. This reverses the built-in Desk coworker role.
 
 | Metric | Previous month | This month |

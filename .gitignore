@@ -22,6 +22,7 @@ node_modules/
 *.zip
 Duplex-runs-*.json
 Duplex-market-*.csv
+Coordinator-*.csv
 Private-brief-*.txt
 Learner-*.txt
 recordings/

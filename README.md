@@ -111,6 +111,13 @@ Each directory under [`.agents/skills`](.agents/skills) contains a task-specific
 
 ## Founder research
 
+| Research question | Report | Interactive tool |
+| --- | --- | --- |
+| Can a voice model and a customizable face replace Nuplex for a sales consultation? | [Nuplex feasibility · 9 pages](research/Nuplex-Feasibility.pdf) | [Digital Human Economics](research/Digital-Human-Economics.html) compares provider costs, monthly contribution and break-even visits. |
+| When does seeing a partner change the outcome? | [When a Face Matters · 25 pages](research/When-a-Face-Matters.pdf) | [Duplex Decision Lab](research/Duplex-Decision-Lab.html) ranks 24 opportunities, estimates trial size and generates fictional rehearsal cases. |
+
+**Run the tools locally.** Open either HTML file from the [research folder](research) in a browser. On GitHub, use **Download raw file** first. Both tools work without API keys or a running Studio server. The research is dated December 19, 2026. Recheck pricing and product availability before budgeting.
+
 The [decision history](docs/session-history.md) tracks six iterations, from the first Simli trial to concurrent screen and camera sharing. The [opportunity map](.agents/skills/duplex-product/references/market-map.md) compares 24 product directions. The [reading list](docs/reading-list.md) indexes 60 public references from the original research. Costs and conversion targets are planning assumptions.
 
 The [proposed pilot](docs/pilot.md) is a rehearsal for a paid-media agency preparing a difficult client review. The face has a job if a hesitant client makes the trainee pause and find a missing fact. Grade the trainee later with a new human partner. The dashboard in v6 tests a **coworker**. A **simulated client** needs a separate brief, controlled cues and independent scoring. The pilot includes a fictional case, a scoring rubric, cost assumptions and stopping rules.

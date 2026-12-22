@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duplex Studio · v6</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%2312202c'/%3E%3Cpath d='M8 16v5m5-11v16m5-20v24m5-17v10m5-7v5' stroke='%2361e5bd' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="ic-wave" viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></symbol>
+ <symbol id="ic-keys" viewBox="0 0 24 24"><path d="M14 14a6 6 0 1 0-4-4l-8 8v4h4v-3h3v-3h2l3-2Z"/><circle cx="16" cy="8" r="1"/></symbol>
+ <symbol id="ic-chart" viewBox="0 0 24 24"><path d="M4 4v16h17M8 16v-4m5 4V6m5 10V9"/></symbol>
+ <symbol id="ic-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3"/></symbol>
+ <symbol id="ic-off" viewBox="0 0 24 24"><path d="m2 2 20 20M9 9v3a3 3 0 0 0 4.9 2.3M10 3a3 3 0 0 1 5 2v5m-10 0v2a7 7 0 0 0 11 5.7M19 10v2q0 .7-.2 1.4M12 19v3"/></symbol>
+ <symbol id="ic-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="ic-edit" viewBox="0 0 24 24"><path d="m15 5 4 4M4 15 16 3a2.8 2.8 0 0 1 4 4L8 19l-5 1 1-5Z"/></symbol>
+ <symbol id="ic-phone" viewBox="0 0 24 24"><path d="M4 3h4l2 6-3 2a15 15 0 0 0 6 6l2-3 6 2v4c0 5-19 0-19-15q0-2 2-2Z"/></symbol>
+ <symbol id="ic-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/></symbol>
+ <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+ <symbol id="ic-ear" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 0 1 18 0v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></symbol>
+ <symbol id="ic-download" viewBox="0 0 24 24"><path d="M4 15v5h16v-5m-8-12v12m-5-5 5 5 5-5"/></symbol>
+ <symbol id="ic-screen" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/></symbol>
+ <symbol id="ic-camera" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4Z"/></symbol>
+ <symbol id="ic-share" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="15" rx="3"/><path d="M8 21h8m-4-14v7m-3-4 3-3 3 3"/></symbol>
+ <symbol id="ic-skip" viewBox="0 0 24 24"><path d="m5 5 11 7-11 7ZM19 5v14"/></symbol>
+ <symbol id="ic-caption" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 10a2.6 2.6 0 1 0 0 4m8-4a2.6 2.6 0 1 0 0 4"/></symbol>
+</svg>
+<header><nav>
+ <div class="brand"><span class="logo"><svg><use href="#ic-wave"/></svg></span>Duplex Studio <small>v6</small></div>
+ <div class="actions">
+  <button id="scores"><svg><use href="#ic-chart"/></svg>Scorecard <span id="scoreCount">0</span></button>
+  <button id="keys" class="outlined"><svg><use href="#ic-keys"/></svg>API keys <i id="keyDot"></i></button>
+ </div>
+</nav></header>
+<main>
+ <section class="left">
+  <div class="stage" id="stage">
+   <div class="ambient" id="ambient"></div>
+   <div id="fallback"><svg><use href="#ic-wave"/></svg><strong id="placeholder">Liv</strong><span id="fallbackCaption">Anam portrait</span></div>
+   <img id="portrait" alt="" referrerpolicy="no-referrer" hidden>
+   <video id="video" playsinline autoplay hidden></video>
+   <audio id="sound" autoplay></audio><audio id="pull" autoplay muted></audio>
+   <div class="veil"></div>
+   <div id="selfBox" hidden>
+    <video id="selfView" autoplay playsinline muted disablepictureinpicture aria-label="Your camera" hidden></video>
+    <video id="screenView" autoplay playsinline muted disablepictureinpicture aria-label="Your shared screen" hidden></video>
+    <canvas id="combinedView" width="1600" height="800" aria-label="Shared work on the left, camera on the right" hidden></canvas>
+    <button id="stopView" aria-label="Stop all video sharing"><svg><use href="#ic-stop"/></svg><span id="stopViewLabel">Stop sharing</span></button>
+   </div>
+   <div class="stagebar">
+    <span class="indicator" id="indicator"><i></i><span id="state" role="status">Preview</span></span>
+    <div class="right"><span id="clock">00:00</span><button id="full" title="Full screen" aria-label="Full screen"><svg><use href="#ic-screen"/></svg></button></div>
+   </div>
+   <button id="unlock" class="pill" hidden>Enable playback</button>
+   <div class="stagebottom">
+    <div id="subtitle" hidden></div>
+    <div class="idrow">
+     <div><div id="person">Liv</div><span id="source">Anam · GPT-Live-1.2</span></div>
+     <div class="meters"><label id="micLabel">You <meter id="micMeter" min="0" max="1" value="0"></meter></label><label><span id="meterLabel">Agent</span> <meter id="outMeter" min="0" max="1" value="0"></meter></label></div>
+    </div>
+    <div class="callbar">
+     <button class="circle" id="mute" title="Mute microphone" aria-label="Mute microphone" disabled><svg><use href="#ic-mic"/></svg></button>
+     <button class="pill" id="call"><svg><use href="#ic-phone"/></svg><span id="callLabel">Start call</span></button>
+     <button class="circle" id="cc" title="Show captions" aria-label="Show captions" aria-pressed="false"><svg><use href="#ic-caption"/></svg></button>
+     <button class="circle" id="skip" title="Clear speech queued in the avatar" aria-label="Clear queued speech" hidden><svg><use href="#ic-skip"/></svg></button>
+    </div>
+   </div>
+  </div>
+  <section id="sharePanel" aria-label="Visual input to GPT-Live" hidden>
+   <div class="row">
+    <div class="viewTitle"><i></i><strong id="viewStatus" role="status">Video input off</strong></div>
+    <div class="actions">
+     <button id="screen" class="outlined" aria-pressed="false" disabled><svg><use href="#ic-share"/></svg><span id="screenText">Share screen</span></button>
+     <button id="camera" class="outlined" aria-pressed="false" disabled><svg><use href="#ic-camera"/></svg><span id="cameraText">Share camera</span></button>
+     <button id="stopShare" hidden>Stop both</button>
+    </div>
+   </div>
+   <small id="viewInfo">Start a call, then share your screen, camera or both with OpenAI.</small>
+   <div class="row" id="gestureRow" hidden>
+    <label for="gestures"><input type="checkbox" id="gestures" checked>React to my gestures</label>
+    <small id="gestureStatus" role="status">Local camera tracking · smiles, brow raises and nods</small>
+   </div>
+  </section>
+  <div id="notice" role="status" hidden></div>
+  <div id="captureBox" hidden>
+   <div class="row"><strong id="streamInfo">Waiting for video</strong><button id="capture" class="outlined">Record 10 s</button></div>
+   <small id="captureInfo" role="status"></small>
+  </div>
+  <div class="stats">
+    <div><label>Connected in</label><strong id="startup">—</strong></div>
+    <div><label>Reply gap</label><strong id="gap">—</strong></div>
+    <div><label>Audio round trip</label><strong id="delay">—</strong></div>
+    <button class="small" id="statsHelp" title="How timing works" aria-label="How timing works"><svg><use href="#ic-info"/></svg></button>
+  </div>
+  <article class="script">
+    <div class="row"><h2 id="taskTitle">Conversation test</h2><button class="link" id="edit"><svg><use href="#ic-edit"/></svg>Edit brief</button></div>
+    <div id="cues"></div>
+    <details id="compareDesk" hidden>
+     <summary>Does the avatar help?</summary>
+     <p>Try the same task in two new calls. Keep screen sharing, camera and reply timing the same. Use Voice only for one call and Voice + face for the other. Switch the order next time.</p>
+     <p>To test what the camera adds, keep the screen and avatar settings fixed and repeat with the camera off. For a voice baseline, leave both views off and describe the data aloud.</p>
+     <p>Rate usefulness, engagement and trust first. Then check the recommendation against the dashboard and mark the result in Scorecard.</p>
+    </details>
+    <p id="liveCue"><em>+</em><span>Try “The headphones I bought yesterday hurt. Am I stuck with them?” Watch for concern followed by reassurance as the agent explains the return policy.</span></p>
+    <p id="mirrorCue" hidden>Speak, pause, then say “Maybe Bob picked a pair of blue headphones.” Watch lip closure on P, B and M. Wear headphones to avoid feedback.</p>
+    <div id="testCue" hidden>
+     <p id="takeScript"></p>
+     <p>Run the same take with <b>Match speech</b> and <b>Provider default</b> on Anam or LemonSlice. Keep the face and volume fixed.</p>
+     <p>Watch muted first. Can you tell when the thought changes from the eyes, brows, cheeks or head alone? Turn the sound back on and check the timing.</p>
+    </div>
+  </article>
+  <details id="transcript"><summary>Live transcript <span id="lines">0</span></summary><div id="words" aria-live="off"><small>Captions appear as the provider sends them.</small></div></details>
+ </section>
+ <aside>
+  <div class="panel">
+   <div class="row"><h2>Conversation</h2><button class="link" id="check"><svg><use href="#ic-ear"/></svg>Test mic</button></div>
+   <fieldset id="setup"><legend class="sr">Conversation settings</legend>
+    <div class="models" id="models">
+     <button data-mode="openai" aria-pressed="true"><span class="modelIcon gpt"><svg><use href="#ic-wave"/></svg></span><b>GPT-Live-1.2<small>OpenAI</small></b><i></i></button>
+     <button data-mode="gemini" aria-pressed="false"><span class="modelIcon gem"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0Q13 11 24 12 13 13 12 24 11 13 0 12 11 11 12 0"/></svg></span><b>Gemini Live Duplex 1<small>Google</small></b><i></i></button>
+     <button data-mode="nuance" aria-pressed="false"><span class="modelIcon nx"><svg viewBox="0 0 24 24"><path d="M3 18V8c0-7 5-7 8-1l3 9c2 7 7 6 7-1V5M8 18V9m8 6V6"/></svg></span><b>Nuplex<small>Nuance Labs · Mira</small></b><i></i></button>
+    </div>
+    <div class="row settings" id="briefRow"><label for="briefPreset">Conversation brief</label><div class="select"><select id="briefPreset"><option value="open" selected>Open conversation</option><option value="desk">Desk coworker</option><option value="character">Character</option><option value="shop">Headphone shop</option><option value="custom" id="customBrief" hidden>Custom</option></select></div></div>
+    <p id="deskInfo" class="fine" hidden>Share the dashboard tab, then add your camera to try both views together. <a href="/practice.html" rel="noopener noreferrer" target="_blank">Open practice dashboard ↗</a></p>
+    <div class="row settings" id="timingRow"><label for="eagerness">Reply timing</label><div class="select"><select id="eagerness"><option value="low" selected>Allow longer pauses</option><option value="medium">Balanced</option><option value="high">Quick replies</option></select></div></div>
+    <div id="renderBox">
+     <div class="row facehead"><h2>Avatar</h2><button id="custom" class="link"><svg><use href="#ic-plus"/></svg>Custom face</button></div>
+     <div class="providers" aria-label="Avatar provider" role="group">
+      <button data-renderer="simli" aria-pressed="false">Simli</button>
+      <button data-renderer="anam" aria-pressed="true">Anam</button>
+      <button data-renderer="lemon" aria-pressed="false">LemonSlice</button>
+     </div>
+     <div id="faces" aria-label="Available faces"></div>
+     <div class="row chosen"><small id="selected">Liv · Anam</small><button id="more" class="link">More faces</button></div>
+     <div id="anamModelRow" class="row modelChoice" hidden><label for="anamModel">Anam model</label><div class="select"><select id="anamModel"><option value="cara-4.1-express">Cara 4.1 Express</option><option value="cara-4">Cara 4</option></select></div></div>
+     <div id="lemonModelRow" class="row modelChoice" hidden><label for="lemonModel">LemonSlice</label><div class="select"><select id="lemonModel"><option value="default">Flagship default</option><option value="cwm-1">CWM-1</option><option value="cwm-1-lite">CWM-1 Lite</option></select></div></div>
+     <div class="modes" id="modes">
+      <button data-mix="video" aria-pressed="true">Voice + face</button>
+      <button data-mix="audio" aria-pressed="false">Voice only</button>
+      <button data-mix="mirror" aria-pressed="false">Mirror</button>
+      <button data-mix="sync" aria-pressed="false">Sync test</button>
+     </div>
+     <div id="directionBox">
+      <div class="row" id="directionRow"><label for="faceMode">Expression</label><div class="select"><select id="faceMode"><option value="match">Match speech</option><option value="default">Provider default</option></select></div></div>
+      <div class="row" id="intensityRow"><label for="intensity">Intensity</label><div class="select"><select id="intensity"><option value="natural" selected>Natural</option><option value="subtle">Subtle</option><option value="strong">Expressive</option></select></div></div>
+      <small id="directionInfo"></small>
+     </div>
+     <div id="testTools" hidden>
+      <div class="row"><strong id="takeName">No phrase yet</strong><button id="phrase" class="link">Record phrase</button></div>
+      <div class="row" id="takeRow" hidden><audio id="takeAudio" controls></audio><button id="clearTake" class="link">Discard</button></div>
+      <div id="phraseTiming" hidden>
+       <div class="row"><label for="shift">Change expression at</label><output for="shift" id="shiftTime"></output></div>
+       <input type="range" id="shift" min="0.15" step="0.01" max="6">
+       <small id="shiftInfo"></small>
+      </div>
+      <small id="testPrivacy"></small>
+     </div>
+     <div id="quality">
+      <div class="row settings"><label for="size">Simli video</label><div class="select"><select id="size"><option value="768">768 × 768</option><option value="1024">1024 × 1024</option></select></div></div>
+      <div class="row settings"><label for="route">Video connection</label><div class="select"><select id="route"><option value="relay">Relay · default</option><option value="direct">Direct</option></select></div></div>
+     </div>
+    </div>
+    <div id="native" hidden><strong>Native Nuplex video</strong><p>Mira uses her own face and voice. The same conversation brief is sent to Nuance Labs. Only a Nuance key is needed.</p></div>
+    <div class="row settings" id="limitRow"><label for="limit">Call limit</label><div class="select"><select id="limit"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="150">2½ minutes</option></select></div></div>
+   </fieldset>
+   <div id="readyPanel"><span id="readyInfo"></span> <button class="link" id="addKeys">Set up keys</button></div>
+   <p class="fine" id="sharing"></p>
+  </div>
+  <div class="benchmark">
+    <h3>Compare with Nuplex</h3>
+    <p>Try the public Emma demo in another tab and rate it here. Emma has her own brief and persona.</p>
+    <div class="row"><a class="outlined" href="https://emma.nuancelabs.ai/" target="_blank" rel="noopener noreferrer">Open Emma</a><button class="link" id="emma">Rate Emma</button></div>
+  </div>
+ </aside>
+</main>
+<dialog id="keyDialog">
+ <div class="row"><h2>API keys</h2><button data-close aria-label="Close"><svg><use href="#ic-close"/></svg></button></div>
+ <p id="keyGuide"></p>
+ <form id="keyForm" autocomplete="off">
+  <p class="fine" id="storageInfo"></p>
+  <div id="fields"></div>
+  <button type="button" class="link" id="clearKeys" hidden>Clear temporary keys</button>
+  <div class="actions" hidden>
+   <p class="warn" id="keyError" role="alert"></p>
+   <button type="button" id="temporaryKeys">Use temporarily</button>
+   <button type="submit" class="primary" id="saveKeys">Save to Keychain</button>
+  </div>
+ </form>
+</dialog>
+<dialog id="faceDialog">
+ <div class="row"><h2>Custom face</h2><button data-close aria-label="Close"><svg><use href="#ic-close"/></svg></button></div>
+ <p id="faceIntro"></p>
+ <label for="faceId" id="idTitle">Simli face ID</label>
+ <input id="faceId" autocomplete="off" placeholder="Paste your face ID" maxlength="100">
+ <div class="row"><button class="link" id="lookup">Check generation</button><button id="applyFace" class="primary">Use this face</button></div>
+ <hr>
+ <h3>Create from an image</h3>
+ <p id="photoInfo"></p>
+ <label for="faceName" id="nameTitle">Face name</label><input id="faceName" maxlength="40" value="StudioAvatar">
+ <input type="file" id="photo" accept="image/jpeg,image/png,image/webp">
+ <label class="consent"><input type="checkbox" id="rights"><span id="rightsText"></span></label>
+ <div class="row"><a id="providerDash" href="https://app.simli.com/" target="_blank" rel="noopener noreferrer">Simli dashboard</a><button class="primary" id="generate">Create on Simli</button></div>
+ <div id="faceResult" role="status"></div>
+</dialog>
+<dialog id="briefDialog">
+ <div class="row"><h2>Conversation brief</h2><button data-close aria-label="Close"><svg><use href="#ic-close"/></svg></button></div>
+ <p>Each agent receives the same instructions. For a fair comparison, keep the brief and test questions fixed.</p>
+ <label for="brief">Agent instructions</label><textarea rows="8" maxlength="4000" id="brief"></textarea>
+ <label for="cueText">Your test questions, one per line</label><textarea id="cueText" rows="4" maxlength="1200"></textarea>
+ <div class="duo"><label>OpenAI voice<input id="gptVoice" placeholder="marin" maxlength="64"></label><label>Gemini voice<input id="gemVoice" placeholder="Fola" maxlength="64"></label></div>
+ <small>Optional provider voice names. Blank fields use Marin and Fola.</small>
+ <p id="briefError" class="warn"></p>
+ <div class="row"><button class="link" id="defaults">Restore defaults</button><button class="primary" id="saveBrief">Apply brief</button></div>
+</dialog>
+<dialog id="micDialog">
+ <div class="row"><h2 id="micTitle">Microphone check</h2><button data-close aria-label="Close"><svg><use href="#ic-close"/></svg></button></div>
+ <div id="scenarioChoice" class="row"><label for="scenario">Test line</label>
+  <div class="select"><select id="scenario"><option value="relief">Concern → relief</option><option value="discovery">Curiosity → warmth</option><option value="lips">Lip closure</option></select></div>
+ </div>
+ <p id="micGuide"></p>
+ <audio controls id="recording" hidden></audio>
+ <div id="micReport" role="status">Headphones recommended.</div>
+ <div class="actions"><button class="primary" id="record">Record 4 seconds</button><button class="primary" id="useTake" hidden>Use this take</button></div>
+</dialog>
+<dialog id="scoreDialog">
+ <div class="row"><h2>Scorecard</h2><button data-close aria-label="Close"><svg><use href="#ic-close"/></svg></button></div>
+ <p>Rate from 1 to 5 or leave a score blank. For coworker tests, rate trust before verifying the answer. Compare the same task with and without the avatar. For expression tests, watch muted first, then replay with sound.</p>
+ <div id="deskComparison" hidden></div>
+ <div id="runs"></div>
+ <div class="row"><button class="link" id="addEmma">Add Emma test</button><button class="primary" id="export"><svg><use href="#ic-download"/></svg>Save results</button></div>
+ <p class="fine">The last four recorded clips stay in this tab until removed or reloaded. Download any you want to keep. The JSON contains settings, cue labels and offsets, timings, ratings, notes and your brief. It excludes media, transcripts and keys.</p>
+</dialog>
+<dialog id="helpDialog">
+ <div class="row"><h2>How timing works</h2><button data-close aria-label="Close"><svg><use href="#ic-close"/></svg></button></div>
+ <h3>Connected in</h3><p>Time from pressing Start until the call or test is ready. Each provider signals readiness at a different point. Includes permission prompts and connection setup.</p>
+ <h3>Reply gap</h3><p>Median time between your voice trailing off and the returned voice starting. The browser samples energy every 20 ms. Overlaps are excluded and noise can mislead the detector.</p>
+ <h3>Audio round trip</h3><p>The browser matches the volume pattern of the original voice with the voice returned by the avatar. This estimates added audio latency, including the network. It cannot measure lip timing. Sync tests send a prepared phrase, so they omit this estimate.</p>
+ <h3>Video delivery</h3><p>Resolution is the video received. Frame rate and drops are browser playback measurements. Keep this tab visible. A direct connection skips Simli’s relay and may fail on some networks. Compare one change per call.</p>
+ <h3>Expression controls</h3><p>Live calls use a small set of English and Chinese phrase rules on the agent’s incoming captions. A late caption can cause a late reaction. Unrecognized language relies on the renderer. In a two-part test, you control the time of the second cue. Score what you see. The cue log only records requests.</p>
+ <h3>Clip review</h3><p>Record 10 s captures the avatar’s returned video and sound. GPT and Gemini avatar calls also keep the corresponding generated voice for reuse. Mirror returns your voice. Clips never include a separate microphone track. The browser re-encodes them, so check the live result too.</p>
+ <p>Use headphones, keep the tab visible and speak for at least five seconds. A dash means no confident reading yet. These estimates are for comparing experiences on your device.</p>
+</dialog>
+</body></html>

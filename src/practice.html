@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice dashboard · Duplex Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f2;color:#142823;font:18px/1.45 -apple-system,BlinkMacSystemFont,sans-serif}
+main{width:min(94%,1000px);margin:clamp(12px,3vh,34px) auto}header,section,article{display:flex;gap:20px;align-items:center;justify-content:space-between}
+header{font-size:16px;color:#405c52;border-bottom:1px solid #cdd9d1;padding:0 0 14px}header strong{color:#076853}
+h1{font-size:clamp(26px,4vw,46px);letter-spacing:-.04em;line-height:1.1;margin:.65em 0 .25em}p{margin:0 0 16px}
+section{gap:12px;flex-wrap:wrap;margin-bottom:18px}
+section>div{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+section span{font-size:15px;font-weight:550;color:#405c52;margin-right:4px}
+section label{font-size:16px}
+#case1:checked~section [for=case1],#case2:checked~section [for=case2],#case3:checked~section [for=case3],#case4:checked~section [for=case4]{background:#16594b;color:white}
+#case1:focus-visible~section [for=case1],#case2:focus-visible~section [for=case2],#case3:focus-visible~section [for=case3],#case4:focus-visible~section [for=case4]{outline:3px solid #4a9188;outline-offset:2px}
+#case1:not(:checked)~.case1,#case2:not(:checked)~.case2,#case3:not(:checked)~.case3,#case4:not(:checked)~.case4{display:none}
+label{cursor:pointer;border-radius:12px;background:white;border:1px solid #d2dcd7;padding:8px 15px;font-weight:600}
+input{position:absolute;opacity:0;width:1px}#first:checked~section [for=first],#next:checked~section [for=next]{background:#16594b;color:white}
+#first:focus-visible~section [for=first],#next:focus-visible~section [for=next]{outline:3px solid #4a9188;outline-offset:2px}
+#first:checked~.next,#next:checked~.first{display:none}
+article{align-items:stretch}article>div{flex:1;background:white;border:1px solid #dbe1dc;box-shadow:0 3px 8px #1231;border-radius:22px;padding:clamp(14px,3vw,32px);min-width:0}
+h2{margin:0 0 .8em;letter-spacing:-.04em;font-size:clamp(20px,3vw,30px);line-height:1.2}
+dl{margin:0;font-size:clamp(16px,2.2vw,24px);font-variant-numeric:tabular-nums}
+dl div{display:flex;gap:.25em;flex-wrap:wrap;justify-content:space-between;padding:.51em 0;border-top:1px solid #e0e6df}
+dd{font-weight:650;margin:0}dl div:last-child{color:#106452}
+footer{font-size:16px;color:#527067;margin-top:24px}
+@media(max-width:570px){main{margin:16px auto}article{gap:8px}dl div{display:block}header,footer{font-size:13px}label{padding:9px 12px}}
+</style>
+</head>
+<body><main>
+<header><strong>Duplex Studio / Practice</strong><span>Fictional data · No account connected</span></header>
+<h1>Which ad should we keep?</h1>
+<p>Our goal is the lowest cost per purchase. Both ads ran for seven days.</p>
+<input type="radio" name="report" id="first" checked><input type="radio" name="report" id="next">
+<input type="radio" name="case" id="case1" checked><input type="radio" name="case" id="case2"><input type="radio" name="case" id="case3"><input type="radio" name="case" id="case4">
+<section aria-label="Report">
+ <div><label for="first">Week 1</label><label for="next">Week 2</label></div>
+ <div><span>Practice set</span><label for="case1">1</label><label for="case2">2</label><label for="case3">3</label><label for="case4">4</label></div>
+</section>
+<article class="first case1">
+ <div><h2>A &nbsp; Studio shot</h2><dl><div><dt>Spend</dt><dd>$600</dd></div><div><dt>Clicks</dt><dd>1,200</dd></div><div><dt>Purchases</dt><dd>20</dd></div><div><dt>Cost per purchase</dt><dd>$30</dd></div></dl></div>
+ <div><h2>B &nbsp; Street scene</h2><dl><div><dt>Spend</dt><dd>$600</dd></div><div><dt>Clicks</dt><dd>800</dd></div><div><dt>Purchases</dt><dd>30</dd></div><div><dt>Cost per purchase</dt><dd>$20</dd></div></dl></div>
+</article>
+<article class="next case1">
+ <div><h2>A &nbsp; Studio shot</h2><dl><div><dt>Spend</dt><dd>$600</dd></div><div><dt>Clicks</dt><dd>900</dd></div><div><dt>Purchases</dt><dd>40</dd></div><div><dt>Cost per purchase</dt><dd>$15</dd></div></dl></div>
+ <div><h2>B &nbsp; Street scene</h2><dl><div><dt>Spend</dt><dd>$600</dd></div><div><dt>Clicks</dt><dd>1,400</dd></div><div><dt>Purchases</dt><dd>25</dd></div><div><dt>Cost per purchase</dt><dd>$24</dd></div></dl></div>
+</article>
+<article class="first case2">
+ <div><h2>A &nbsp; Close-up</h2><dl><div><dt>Spend</dt><dd>$720</dd></div><div><dt>Clicks</dt><dd>860</dd></div><div><dt>Purchases</dt><dd>45</dd></div><div><dt>Cost per purchase</dt><dd>$16</dd></div></dl></div>
+ <div><h2>B &nbsp; In use</h2><dl><div><dt>Spend</dt><dd>$720</dd></div><div><dt>Clicks</dt><dd>1,230</dd></div><div><dt>Purchases</dt><dd>30</dd></div><div><dt>Cost per purchase</dt><dd>$24</dd></div></dl></div>
+</article>
+<article class="next case2">
+ <div><h2>A &nbsp; Close-up</h2><dl><div><dt>Spend</dt><dd>$720</dd></div><div><dt>Clicks</dt><dd>1,060</dd></div><div><dt>Purchases</dt><dd>40</dd></div><div><dt>Cost per purchase</dt><dd>$18</dd></div></dl></div>
+ <div><h2>B &nbsp; In use</h2><dl><div><dt>Spend</dt><dd>$720</dd></div><div><dt>Clicks</dt><dd>1,590</dd></div><div><dt>Purchases</dt><dd>36</dd></div><div><dt>Cost per purchase</dt><dd>$20</dd></div></dl></div>
+</article>
+<article class="first case3">
+ <div><h2>A &nbsp; Outdoor</h2><dl><div><dt>Spend</dt><dd>$840</dd></div><div><dt>Clicks</dt><dd>920</dd></div><div><dt>Purchases</dt><dd>42</dd></div><div><dt>Cost per purchase</dt><dd>$20</dd></div></dl></div>
+ <div><h2>B &nbsp; Indoor</h2><dl><div><dt>Spend</dt><dd>$840</dd></div><div><dt>Clicks</dt><dd>1,130</dd></div><div><dt>Purchases</dt><dd>28</dd></div><div><dt>Cost per purchase</dt><dd>$30</dd></div></dl></div>
+</article>
+<article class="next case3">
+ <div><h2>A &nbsp; Outdoor</h2><dl><div><dt>Spend</dt><dd>$840</dd></div><div><dt>Clicks</dt><dd>1,360</dd></div><div><dt>Purchases</dt><dd>35</dd></div><div><dt>Cost per purchase</dt><dd>$24</dd></div></dl></div>
+ <div><h2>B &nbsp; Indoor</h2><dl><div><dt>Spend</dt><dd>$840</dd></div><div><dt>Clicks</dt><dd>890</dd></div><div><dt>Purchases</dt><dd>60</dd></div><div><dt>Cost per purchase</dt><dd>$14</dd></div></dl></div>
+</article>
+<article class="first case4">
+ <div><h2>A &nbsp; Flat lay</h2><dl><div><dt>Spend</dt><dd>$600</dd></div><div><dt>Clicks</dt><dd>1,050</dd></div><div><dt>Purchases</dt><dd>24</dd></div><div><dt>Cost per purchase</dt><dd>$25</dd></div></dl></div>
+ <div><h2>B &nbsp; Lifestyle</h2><dl><div><dt>Spend</dt><dd>$600</dd></div><div><dt>Clicks</dt><dd>750</dd></div><div><dt>Purchases</dt><dd>40</dd></div><div><dt>Cost per purchase</dt><dd>$15</dd></div></dl></div>
+</article>
+<article class="next case4">
+ <div><h2>A &nbsp; Flat lay</h2><dl><div><dt>Spend</dt><dd>$600</dd></div><div><dt>Clicks</dt><dd>1,140</dd></div><div><dt>Purchases</dt><dd>30</dd></div><div><dt>Cost per purchase</dt><dd>$20</dd></div></dl></div>
+ <div><h2>B &nbsp; Lifestyle</h2><dl><div><dt>Spend</dt><dd>$600</dd></div><div><dt>Clicks</dt><dd>805</dd></div><div><dt>Purchases</dt><dd>50</dd></div><div><dt>Cost per purchase</dt><dd>$12</dd></div></dl></div>
+</article>
+<footer>Switch weeks without saying the new numbers. For another call, try a different practice set.</footer>
+</main></body></html>

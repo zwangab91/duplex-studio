@@ -1,0 +1,126 @@
+# Duplex Studio
+
+**Can seeing an AI partner change how well a conversation goes?** Duplex Studio is a browser-based test bench for that question. It connects a live voice model to a customizable talking face, lets the model see a camera and a shared screen, and includes controls for testing each part separately.
+
+**v6 · Local research prototype · Node.js 22.13+ · No npm dependencies to install**
+
+[Quick start](#quick-start) · [Operator guide](docs/field-guide.md) · [Founder research](#founder-research)
+
+## How the project started
+
+The first hypothesis was that a solo founder could assemble an interactive salesperson from a duplex speech API and a portrait renderer, without training a proprietary model. Nuance Labs’ Nuplex was the reference experience. A modular design lets a buyer choose a face, switch voices and compare costs. It also puts two independently buffered media systems in the same conversation.
+
+In the first comparison, the operator found the Simli result conspicuously synthetic and the mouth timing poor. Later they noticed much better realism and facial movement that changed with the voice. Those observations motivated a more useful question. **What does the face contribute when the voice, task and visual information are held fixed?** A vivid face that makes a wrong answer more persuasive would be a bad outcome.
+
+The prototype now supports three distinct experiments.
+
+| Question | Change only | What to watch |
+| --- | --- | --- |
+| Can the assistant see the work? | Screen off vs on, in voice-only mode | Correct decisions, time spent explaining, recognition of a silent change |
+| Does seeing the caller help? | Add the camera to the same shared screen | Interruptions, pausing, resumption and loss of screen detail |
+| Does a visible partner help? | Voice only vs voice plus a face, with identical inputs | Task outcome, willingness to repeat, trust after checking and extra delay |
+
+A separate **Sync test** replays the same speech through different renderers. Use it when the issue is performance quality. The **Nuplex** path runs a complete native conversation with Mira. It changes several variables at once.
+
+## Quick start
+
+In a terminal with Git and Node.js 22.13 or newer, run the following.
+
+~~~sh
+git clone https://github.com/zwangab91/duplex-studio.git
+cd duplex-studio
+npm start
+~~~
+
+The checked-in worker lets a fresh clone start immediately. On macOS you can also double-click [Start-Duplex.command](Start-Duplex.command) in the **cloned folder**. Keep Terminal open. Use the new private launch link printed there if a tab does not open automatically. The default is loopback port 4173, with up to ten additional ports if occupied. Check the tab says **Duplex Studio · v6**. A bare address or an old bookmark may load a page without authorizing the session.
+
+1. Start with **Voice only** and a single voice provider, or use the default **GPT-Live-1.2 + Anam**. Use headphones. Open **API keys** for the required fields and dashboard links.
+2. On a trusted Mac, choose **Save to Keychain** once. v4–v6 share entries. Saved fields appear blank. For other systems, use **Use temporarily** or configure a private local `.env` from [.env.example](.env.example).
+3. Select **Open conversation** for free discussion, **Desk coworker** for a shared task, **Character** for collaborative fiction or **Headphone shop** for the original constrained sales demo. The original catalog instruction explains the restaurant refusal. Editing a brief changes the current tab only.
+4. Select **Start call**. Mic access is required for a live conversation. Camera and screen start off. Use **End call** to release the session, then **Scorecard → Save results** before refreshing. Stop the server with Control-C when finished.
+
+**Without keys** you can inspect the UI, open the fictional practice dashboard, run the automated suite or review the trial protocols. Provider calls, avatar generation and connected idle time can cost money. The two-minute default starts after connection and cannot cap billing. Never paste keys or private launcher links into GitHub.
+
+## Pick a route
+
+The table describes what this revision requests. Provider access, model names, SDK compatibility, pricing and portrait rights must be checked for each deployment.
+
+| Mode | Credentials | Media path |
+| --- | --- | --- |
+| Voice only | OpenAI or Gemini | Mic into the voice model, direct reply to speakers |
+| Voice + face | One voice provider plus one renderer | Generated speech drives the renderer. Play its returned audio and video together |
+| Mirror | Renderer only | The caller’s mic directly drives the face. Useful for isolating streaming latency |
+| Sync test | Renderer only | One previously recorded or reused take. No live mic or voice session during replay |
+| Nuplex | Nuance Labs | Native SDK handles Mira, mic, speech and face, with camera disabled |
+| Emma | Separate public demo | Manual scorecard entry only. Different persona and conditions |
+
+| Renderer | Select or supply a face | Performance controls |
+| --- | --- | --- |
+| Anam | Liv, gallery, UUID or create from a portrait | Cara 4.1 Express or Cara 4, session style and Director Notes |
+| LemonSlice | Example, avatar ID or portrait supplied per session | Flagship prompts or CWM actions. Requires a matching LiveKit Cloud URL, key and secret |
+| Simli | 12 presets, face ID or asynchronous generation | Continuous audio-driven motion, 768 or 1024 request, relay or direct route |
+
+Only use original synthetic adults or consenting adults whose likeness you have the right to animate. A new face may need provider-side processing, plan access, time and fees. The application itself trains no models.
+
+## How a call works
+
+~~~mermaid
+flowchart TD
+    UI["Browser controls"] --> Broker["Local Node server and bundled API"]
+    Broker -->|"Session setup and SDP"| Voice["OpenAI or Gemini"]
+    Broker -->|"Scoped session setup"| Face["Anam, LemonSlice or Simli"]
+    Mic["Microphone"] -->|"WebRTC"| Voice
+    Camera["Camera"] --> View["Optional video sender"]
+    Screen["Shared tab or window"] --> View
+    View -->|"OpenAI path only"| Voice
+    Camera -->|"Optional local processing"| Director["Movement and speech cues"]
+    Voice -->|"Agent captions"| Director
+    Voice -->|"Generated audio"| Bridge["Browser PCM bridge"]
+    Bridge --> Face
+    Director -->|"Supported cues"| Face
+    Voice -->|"Voice-only mode"| Play["Playback and scorecard"]
+    Face -->|"Returned sound and video"| Play
+~~~
+
+1. **Setup.** The browser requests sessions through the local server. It checks Host, Origin, a per-launch value and the tab ID. The server exchanges credentials for SDP answers, short-lived grants or session material. Live media generally flows between the browser and providers. See [API implementation](src/api.js).
+2. **Speech.** In avatar mode, the raw model track stays muted. A worklet filters and resamples it to 16 kHz, mono, signed little-endian PCM. Forty-millisecond packets feed either a continuous stream or an utterance detector. Only the rendered return is audible.
+3. **Performance.** English and Chinese caption rules request expression changes. A separate optional local camera worker detects sustained smile movement, brow lifts and nods during listening gaps. These are motion cues. Their timing and visual effect need human review.
+4. **Vision.** For GPT calls a single reserved video sender carries either input directly. With both active, a 1600 × 800 canvas places the whole screen on the left and the camera on the right at up to 12 fps. This avoids covering content and reduces space for small text. Disable the camera when fine detail matters.
+5. **Review.** The scorecard keeps per-run measurements and ratings in the tab. Audio correlation estimates the delay of the audio path. Lip alignment requires a visual check. Clips, cue logs and answer verification support different parts of the evaluation.
+
+## Two reproducible first trials
+
+**The controlled take.** Choose Anam → Sync test → Match speech → Concern → relief. Record the line once, check the suggested transition by ear, then render it. Repeat with **Provider default** using the same take and face. Watch muted first. Can you place the transition using eyes, cheeks and head motion? Replay with sound and check the consonant closures. Change renderer only after that comparison.
+
+**The coworker.** Select GPT → Desk coworker → Open practice dashboard. Use a fresh call per condition. Share just that tab and ask which ad wins. Change weeks without saying so. In set 1 the lower cost per purchase changes from B ($20 vs $30) to A ($15 vs $24). Add the camera, pause mid-thought and stop one input at a time. Record trust before checking the answer. The [operator guide](docs/field-guide.md) includes the full four-condition comparison and troubleshooting.
+
+## Founder research
+
+The most promising proposed pilot is a rehearsal for a paid-media agency preparing a difficult client review. The face has a job if a hesitant client makes the trainee pause and find a missing fact. Grade the trainee later with a new human partner. The dashboard in v6 tests a **coworker**. A **simulated client** needs a separate brief, controlled cues and independent scoring.
+
+## Development
+
+~~~sh
+npm run build
+npm run validate
+npm test
+~~~
+
+The build requires Bash. It regenerates [worker/index.js](worker/index.js) from `src/` and recreates `dist/`. Commit the regenerated worker with source changes. The validator imports the deployment artifact and checks its fetch handler. The tests use synthetic audio, mock browser and provider objects and local files. They do not establish live compatibility, perceptual parity or market demand.
+
+| Where | Responsibility |
+| --- | --- |
+| [server.mjs](server.mjs) · [src/api.js](src/api.js) | Loopback adapter, Keychain and tab storage, routes, provider requests, error redaction |
+| [src/app.js](src/app.js) · [src/index.html](src/index.html) · [src/style.css](src/style.css) | Briefs, faces, permissions, controls, run descriptions, ratings and export |
+| [src/transport.js](src/transport.js) · [src/media.js](src/media.js) · [src/pcm.js](src/pcm.js) | Call lifecycle, peer connections, caption normalization, measurement and resampling |
+| [src/avatars.js](src/avatars.js) · [src/faces.js](src/faces.js) · [src/expression.js](src/expression.js) | Renderer adapters, presets, speech segmentation and performance direction |
+| [src/vision.js](src/vision.js) · [src/composite.js](src/composite.js) · [src/gesture-worker.js](src/gesture-worker.js) | Capture permissions, canvas, outbound track switching and local landmarks |
+| [src/review.js](src/review.js) · [src/practice.html](src/practice.html) | Returned clips, reusable PCM takes, frame observations and fictional tasks |
+| [tests](tests) · [scripts](scripts) | Offline regression tests, bundling and artifact validation |
+
+## Privacy and limits
+
+- This build assumes one trusted operator. Leave it on loopback. The hosted adapter depends on a trusted upstream identity boundary. Do not expose it directly as a public signup service.
+- Sharing a camera sends frames to the selected GPT session even with local gesture processing off. Screen share requests no system audio. Muting the mic leaves video active. Start a fresh call to reset conversational context. Provider retention policies still apply.
+- The JSON export includes prompts, notes, face IDs and cue labels. Clips can repeat private content. Inspect files before sharing. Never commit real participant data, recordings, secrets, signed URLs or dashboard screenshots.
+- A floating always-on-top window was discussed and parked. Desktop control, live business integrations, robotics and autonomous social agents remain outside v6. The current evidence supports a working prototype and qualitative preferences. Nuplex parity, incremental value, profitability and a 10× uplift remain open questions.

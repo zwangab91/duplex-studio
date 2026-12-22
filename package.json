@@ -1,0 +1,12 @@
+{
+  "name": "duplex-studio",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.13.0"},
+  "scripts": {
+    "start": "node server.mjs --open",
+    "test": "node --test tests/core.test.mjs",
+    "build": "bash scripts/build.sh",
+    "validate": "node scripts/validate-artifact.mjs"
+  }
+}

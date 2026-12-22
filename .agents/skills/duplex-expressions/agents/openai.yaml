@@ -1,0 +1,4 @@
+interface:
+  display_name: "Duplex Expressions"
+  short_description: "Direct and evaluate whole-face performance"
+  default_prompt: "Use $duplex-expressions to test whether expression changes actually land on the right words."

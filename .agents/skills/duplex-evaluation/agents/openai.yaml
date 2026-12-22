@@ -1,0 +1,4 @@
+interface:
+  display_name: "Duplex Evaluation"
+  short_description: "Design controlled trials and analyze v6 scorecards"
+  default_prompt: "Use $duplex-evaluation to isolate the value of a visible avatar with a matched voice baseline."

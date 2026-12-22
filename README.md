@@ -4,7 +4,7 @@
 
 **v6 · Local research prototype · Node.js 22.13+ · No npm dependencies to install**
 
-[Quick start](#quick-start) · [Operator guide](docs/field-guide.md) · [Founder research](#founder-research)
+[Quick start](#quick-start) · [Operator guide](docs/field-guide.md) · [Session history](docs/session-history.md) · [Reusable skills](#reusable-skills) · [Founder research](#founder-research)
 
 ## How the project started
 
@@ -94,9 +94,26 @@ flowchart TD
 
 **The coworker.** Select GPT → Desk coworker → Open practice dashboard. Use a fresh call per condition. Share just that tab and ask which ad wins. Change weeks without saying so. In set 1 the lower cost per purchase changes from B ($20 vs $30) to A ($15 vs $24). Add the camera, pause mid-thought and stop one input at a time. Record trust before checking the answer. The [operator guide](docs/field-guide.md) includes the full four-condition comparison and troubleshooting.
 
+## Reusable skills
+
+Each directory under [`.agents/skills`](.agents/skills) contains a task-specific `SKILL.md`, invocation metadata and an implementation or experiment reference. Open this checkout as the project in Codex. Invoke a skill by name or read its entry point directly. The skills travel with this repository. For example, ask `Use $duplex-evaluation to design a four-call test of camera input and visible output.`
+
+| Skill | Example request |
+| --- | --- |
+| [`$duplex-architecture`](.agents/skills/duplex-architecture/SKILL.md) | Trace a correction from mic to last stale video frame and propose where to instrument it. |
+| [`$duplex-voice`](.agents/skills/duplex-voice/SKILL.md) | Explain why the agent refuses a topic or why a WebRTC handshake stalls. |
+| [`$duplex-avatars`](.agents/skills/duplex-avatars/SKILL.md) | Add a renderer or diagnose a portrait, missing audio or duplicate playback. |
+| [`$duplex-expressions`](.agents/skills/duplex-expressions/SKILL.md) | Determine why the mouth moves while the rest of the face stays flat. |
+| [`$duplex-vision`](.agents/skills/duplex-vision/SKILL.md) | Test concurrent camera, screen and listening reactions, including cancellation. |
+| [`$duplex-operations`](.agents/skills/duplex-operations/SKILL.md) | Fix repeated key prompts or reproduce the standalone Mac launcher. |
+| [`$duplex-evaluation`](.agents/skills/duplex-evaluation/SKILL.md) | Compare scorecards, check a proposed 10× claim and design a fair trial. |
+| [`$duplex-product`](.agents/skills/duplex-product/SKILL.md) | Pressure-test a paid pilot, competitive advantage and unit economics. |
+
 ## Founder research
 
-The most promising proposed pilot is a rehearsal for a paid-media agency preparing a difficult client review. The face has a job if a hesitant client makes the trainee pause and find a missing fact. Grade the trainee later with a new human partner. The dashboard in v6 tests a **coworker**. A **simulated client** needs a separate brief, controlled cues and independent scoring.
+The [decision history](docs/session-history.md) tracks six iterations, from the first Simli trial to concurrent screen and camera sharing. The [opportunity map](.agents/skills/duplex-product/references/market-map.md) compares 24 product directions. The [reading list](docs/reading-list.md) indexes 60 public references from the original research. Costs and conversion targets are planning assumptions.
+
+The [proposed pilot](docs/pilot.md) is a rehearsal for a paid-media agency preparing a difficult client review. The face has a job if a hesitant client makes the trainee pause and find a missing fact. Grade the trainee later with a new human partner. The dashboard in v6 tests a **coworker**. A **simulated client** needs a separate brief, controlled cues and independent scoring. The pilot includes a fictional case, a scoring rubric, cost assumptions and stopping rules.
 
 ## Development
 
@@ -104,9 +121,10 @@ The most promising proposed pilot is a rehearsal for a paid-media agency prepari
 npm run build
 npm run validate
 npm test
+npm run package:mac
 ~~~
 
-The build requires Bash. It regenerates [worker/index.js](worker/index.js) from `src/` and recreates `dist/`. Commit the regenerated worker with source changes. The validator imports the deployment artifact and checks its fetch handler. The tests use synthetic audio, mock browser and provider objects and local files. They do not establish live compatibility, perceptual parity or market demand.
+The build requires Bash. It regenerates [worker/index.js](worker/index.js) from `src/` and recreates `dist/`. Commit the regenerated worker with source changes. The validator imports the deployment artifact and checks its fetch handler. The 79 tests in this revision use synthetic audio, mock browser and provider objects and local files. They include five checks for the portable tools and internal documentation links. They do not establish live compatibility, perceptual parity or market demand. The packaging command recreates `dist/` with the standalone Mac launcher and a browser-check page. It does not sign or notarize the launcher.
 
 | Where | Responsibility |
 | --- | --- |
@@ -117,6 +135,12 @@ The build requires Bash. It regenerates [worker/index.js](worker/index.js) from 
 | [src/vision.js](src/vision.js) · [src/composite.js](src/composite.js) · [src/gesture-worker.js](src/gesture-worker.js) | Capture permissions, canvas, outbound track switching and local landmarks |
 | [src/review.js](src/review.js) · [src/practice.html](src/practice.html) | Returned clips, reusable PCM takes, frame observations and fictional tasks |
 | [tests](tests) · [scripts](scripts) | Offline regression tests, bundling and artifact validation |
+
+To review one private v6 scorecard export locally, supply its path to the optional [summary tool](.agents/skills/duplex-evaluation/scripts/summarize.mjs). It reports condition counts, missing ratings, timing medians and high-trust errors. It omits free text, face IDs and file paths. Scores from repeated calls are descriptive.
+
+~~~sh
+node .agents/skills/duplex-evaluation/scripts/summarize.mjs /path/to/Duplex-runs.json
+~~~
 
 ## Privacy and limits
 

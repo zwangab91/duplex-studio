@@ -1,0 +1,4 @@
+interface:
+  display_name: "Duplex Product"
+  short_description: "Evaluate use cases, costs, evidence and defensibility"
+  default_prompt: "Use $duplex-product to choose a paid pilot and define what evidence would change the decision."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Duplex Vision"
+  short_description: "Debug shared screens, cameras and listening cues"
+  default_prompt: "Use $duplex-vision to test both capture orders, gesture cues and independent teardown."

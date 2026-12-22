@@ -1,0 +1,4 @@
+interface:
+  display_name: "Duplex Avatars"
+  short_description: "Connect renderers and deliver synchronized media"
+  default_prompt: "Use $duplex-avatars to check the renderer handshake, playback and custom portrait path."

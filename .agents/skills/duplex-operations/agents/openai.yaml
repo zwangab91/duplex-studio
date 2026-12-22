@@ -1,0 +1,4 @@
+interface:
+  display_name: "Duplex Operations"
+  short_description: "Launch, package and troubleshoot private local builds"
+  default_prompt: "Use $duplex-operations to get a private local build running and verify it without starting a paid call."

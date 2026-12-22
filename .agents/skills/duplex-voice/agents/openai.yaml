@@ -1,0 +1,4 @@
+interface:
+  display_name: "Duplex Voice"
+  short_description: "Integrate and debug live voice, prompts and events"
+  default_prompt: "Use $duplex-voice to diagnose an interruption or transcript issue in the current voice path."

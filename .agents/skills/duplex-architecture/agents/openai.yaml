@@ -1,0 +1,4 @@
+interface:
+  display_name: "Duplex Architecture"
+  short_description: "Trace a full call or plan a pipeline change"
+  default_prompt: "Use $duplex-architecture to trace a live avatar call and explain what would break if I changed its media path."

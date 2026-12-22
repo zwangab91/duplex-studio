@@ -5,8 +5,9 @@
   "engines": {"node": ">=22.13.0"},
   "scripts": {
     "start": "node server.mjs --open",
-    "test": "node --test tests/core.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/tools.test.mjs",
     "build": "bash scripts/build.sh",
-    "validate": "node scripts/validate-artifact.mjs"
+    "validate": "node scripts/validate-artifact.mjs",
+    "package:mac": "npm run build && node .agents/skills/duplex-operations/scripts/package-mac.mjs"
   }
 }

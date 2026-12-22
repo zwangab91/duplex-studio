@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Try two Duplex Studio research tools for estimating digital human costs and comparing voice-only and avatar experiences.">
-  <title>Research tools · Duplex Studio</title>
+  <title>Duplex Studio · Avatar lab and research tools</title>
   <style>
     * { box-sizing: border-box }
     body { margin: 0; background: #f6f6ef; color: #142f31; font: 16px/1.55 system-ui, sans-serif }
@@ -17,6 +17,9 @@
     h1 { font-size: clamp(2.5rem, 6vw, 4.7rem); max-width: 19ch; margin: .85em 0 .3em }
     p { margin: 0; color: #405a60 }
     .intro { font-size: 1.12rem; max-width: 64ch }
+    .studio { display: inline-flex; align-items:center; gap:.8rem 1.2rem; flex-wrap:wrap; margin-top:1.3rem }
+    .studio a { background:#153b39; color:white; padding:.8rem 1.3rem; border-radius:.55rem; text-decoration:none; font-weight:650 }
+    .studio a:hover { background:#00695d }
     .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin: 2rem 0 1.7rem }
     article { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; padding: clamp(1.25rem, 3vw, 2rem); border-radius: 1rem; background: white; border: 1px solid #d2dfda; border-top: .33rem solid var(--color) }
     .label { color: var(--color) }
@@ -34,11 +37,12 @@
 <body>
   <main>
     <header>
-      <strong>Duplex Studio &nbsp; / &nbsp; Research</strong>
+      <strong>Duplex Studio &nbsp; / &nbsp; v6</strong>
       <a href="https://github.com/zwangab91/duplex-studio">View on GitHub</a>
     </header>
     <h1>When is an AI face worth the cost?</h1>
-    <p class="intro">Estimate what an avatar adds to a sales conversation, or design a trial to find out whether seeing a partner helps. Both tools run in your browser without a sign-in or API key.</p>
+    <p class="intro">Try the avatar interface, rehearse a line and adjust expression timing. Then estimate costs or design a trial comparing a visible partner with voice alone.</p>
+    <div class="studio"><a href="./studio/">Open Duplex Studio v6</a><p>Browser preview · No download or API key needed</p></div>
     <section class="tools" aria-label="Interactive tools">
       <article style="--color: #00695d">
         <span class="label">01 &nbsp; / &nbsp; Sales consultations</span>

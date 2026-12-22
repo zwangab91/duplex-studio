@@ -12,6 +12,8 @@ const el=(tag,content,cls)=>{
   return n
 }
 const preview=document.documentElement.hasAttribute('data-preview')
+// GitHub Pages is a key-free build. Its media rehearsal stays in this tab.
+const pages=preview&&document.documentElement.hasAttribute('data-pages')
 // Keep only opaque local session IDs in this tab. No provider values or
 // provider tokens are put in browser storage. A new launch invalidates the ID.
 function studioSession(){
@@ -64,7 +66,7 @@ const briefs={
     cues:['“I found something on the beach. What is your story?”','Show an everyday object. Ask Rowan to weave it into the scene.','Interrupt to change the ending. Does Rowan follow your lead?']},
   shop:standard
 }
-let brief={...briefs.open,openai:'',gemini:''},mode='openai',mix='video',face=FACES[0],expanded=false
+let brief={...briefs.open,openai:'',gemini:''},mode='openai',mix=pages?'sync':'video',face=FACES[0],expanded=false
 let renderer='anam'
 const facesByProvider={
   simli:FACES,
@@ -104,6 +106,7 @@ function notice(s='',bad=false){
   shown('notice',!!s)
 }
 async function api(path,body={},signal) {
+  if(pages)throw new Error('Open live Studio to connect to a provider.')
   if(preview)throw new Error('Start the local app with Start-Duplex.command to use live providers.')
   const multi=body instanceof FormData
   let res
@@ -114,13 +117,20 @@ async function api(path,body={},signal) {
     })
   }catch(e){
     if(e.name==='AbortError')throw e
-    throw new Error('The local server is unavailable. Restart Duplex Studio and reload this page.')
+    throw new Error('The Studio server is unavailable. Check that it is running and reload this page.')
   }
   const data=await res.json().catch(()=>({error:'Unexpected response from the server.'}))
   if(!res.ok||data.error)throw new Error(data.error||'Could not complete the request.')
   return data
 }
 function readiness(){
+  if(pages){
+    display('readyInfo','Live sessions require '+pretty(needed())+'.')
+    display('addKeys','How to connect')
+    display('sharing','This preview keeps recordings in this tab. It makes no live calls.')
+    display('testPrivacy','Play your voice and check the cue timing here. Animating the portrait requires a live renderer.')
+    return
+  }
   const absent=missing()
   const ok=online&&!absent.length
   $('readyPanel').classList.toggle('good',ok)
@@ -264,7 +274,7 @@ function render(){
   shown('anamModelRow',renderer==='anam');shown('lemonModelRow',renderer==='lemon')
   shown('renderBox',!native);shown('native',native)
   shown('briefRow',!mirror&&!sync)
-  shown('deskInfo',!preview&&state()==='openai'&&$('briefPreset').value==='desk')
+  shown('deskInfo',(!preview||pages)&&state()==='openai'&&$('briefPreset').value==='desk')
   shown('compareDesk',!$('deskInfo').hidden)
   shown('cues',!mirror&&!sync);shown('mirrorCue',mirror);shown('edit',!mirror&&!sync)
   shown('liveCue',!mirror&&!sync&&!audio&&brief.prompt===standard.prompt);
@@ -295,8 +305,9 @@ function render(){
     alt.src=url
   }else{alt.removeAttribute('src')}
   if(!current){
-    display('callLabel',preview?'How to connect':sync?(take?'Run sync test':'Record phrase'):mirror?'Start mirror':'Start call')
-    setState(preview?'Local preview':'Preview')
+    display('callLabel',pages&&sync?(take?'Play phrase':'Record phrase'):preview?'How to connect':sync?(take?'Run sync test':'Record phrase'):mirror?'Start mirror':'Start call')
+    setState(pages?'Browser preview':preview?'Local preview':'Preview')
+    if(pages)showRehearsal()
   }
   drawFaces()
   readiness()
@@ -342,6 +353,12 @@ $('full').onclick=async()=>{
   }catch{notice('Full screen is unavailable in this browser.',true)}
 }
 function openKeys(){
+  if(pages){
+    display('keyGuide','This setup uses '+pretty(needed())+'. Live speech and animated video require a provider account and may incur charges.')
+    display('storageInfo','The GitHub Pages preview never accepts keys. Open the full app before recording a take for a live render. Recordings stay in the tab where you made them.')
+    $('keyDialog').showModal()
+    return
+  }
   const local=config.local&&!preview
   const hasTemporary=Object.values(config.temporary||{}).some(Boolean)
   display('keyGuide',preview?'Open Start-Duplex.command in the project folder to use live API keys. This preview can test your microphone and score the public Emma demo.':'This test uses '+pretty(needed())+'. Leave configured fields blank to keep those keys.')
@@ -387,12 +404,13 @@ function openKeys(){
   const info=preview?'The preview does not accept keys.':!local?online?'Set keys in the private server environment.':'Use the private link printed in the v6 Terminal window.':config.locked?'Keychain could not be checked. Unlock your login keychain and refresh before creating a new key.':config.keychain?
     'Save once on this Mac to reuse keys after refresh and restart. Temporary keys last until an hour of inactivity or server shutdown.'+(hasTemporary?' To save all temporary keys, leave the fields blank and choose Save to Keychain.':''):
     'Temporary keys stay in this tab through refresh. They expire after an hour of inactivity or when you quit the server.'
-  display('storageInfo',info)
+  display('storageInfo',config.codespace?'These keys go to this GitHub Codespace. Keep port 4173 private. Temporary keys survive a refresh in this tab and expire after an hour of inactivity or a server restart. Provider charges apply.':info)
   $('storageInfo').classList.toggle('warn',!!config.locked)
   $('keyDialog').showModal()
 }
 $('keyDialog').onclose=()=>$('fields').replaceChildren()
 $('keys').onclick=$('addKeys').onclick=openKeys
+if(pages)document.getElementById('liveHelp').onclick=openKeys
 let editingKeys=false
 async function updateKeys(storage,provider){
   if(editingKeys||!config.local||preview)return
@@ -489,6 +507,13 @@ $('custom').onclick=()=>{
   display('rightsText','I have permission to animate this adult or original synthetic portrait and send it to '+name+'. I understand this may cost money.')
   shown('lookup',simli);shown('faceName',!lemon);shown('nameTitle',!lemon)
   $('providerDash').href=keys[renderer][1];display('providerDash',name+' dashboard')
+  if(pages){
+    display('faceIntro','Preview a portrait in this tab or select an existing face ID. Only live Studio can create an avatar.')
+    display('photoInfo','Choose a portrait at least 512 × 512 px. This page displays the picture locally.')
+    display('rightsText','I have permission to use this adult or original synthetic portrait.')
+    display('generate','Preview portrait')
+    for(const id of ['lookup','faceName','nameTitle'])shown(id,false)
+  }
   $('faceDialog').showModal()
 }
 $('faceDialog').onclose=()=>{$('rights').checked=false;$('photo').value=''}
@@ -520,10 +545,10 @@ $('generate').onclick=async()=>{
   if(waiting)return
   const target=renderer,provider=rendererName()
   const file=$('photo').files[0],name=$('faceName').value.trim()
-  if(!config.present[target]&&target!=='lemon')return faceMessage('Set up your '+provider+' key first.',true)
+  if(!pages&&!config.present[target]&&target!=='lemon')return faceMessage('Set up your '+provider+' key first.',true)
   if(!file||file.size>5242880||!['image/png','image/jpeg','image/webp'].includes(file.type))return faceMessage('Select a JPEG, PNG or WebP file of 5 MB or less.',true)
-  if(!$('rights').checked)return faceMessage('Confirm your rights and the possible cost first.',true)
-  if(target!=='lemon'&&!/^[\w-]{2,40}$/.test(name))return faceMessage('Use 2–40 letters, numbers, underscores or hyphens.',true)
+  if(!$('rights').checked)return faceMessage(pages?'Confirm you have permission to use the portrait.':'Confirm your rights and the possible cost first.',true)
+  if(!pages&&target!=='lemon'&&!/^[\w-]{2,40}$/.test(name))return faceMessage('Use 2–40 letters, numbers, underscores or hyphens.',true)
   waiting=true
   $('generate').disabled=true
   faceMessage('Checking portrait size…')
@@ -532,9 +557,9 @@ $('generate').onclick=async()=>{
     const size=Math.min(bitmap.width,bitmap.height);bitmap.close()
     if(size<512)throw new Error('The shorter edge must be at least 512 pixels.')
     if(!$('faceDialog').open||renderer!==target)return
-    if(target==='lemon'){
+    if(pages||target==='lemon'){
       chooseCustom({id:'upload',name:'My portrait',file,src:URL.createObjectURL(file)})
-      notice('Portrait ready in this tab. LemonSlice receives it when you start.')
+      notice(pages?'Local portrait preview. This picture stays in this tab.':'Portrait ready in this tab. LemonSlice receives it when you start.')
       return
     }
     const form=new FormData()
@@ -590,6 +615,10 @@ function explain(e){
   return e.message||'Unable to start the call. Check your network and provider settings.'
 }
 function updateGuide(){
+  if(pages&&forTest){
+    display('micGuide',scenarios[$('scenario').value].line+' Record up to six seconds. Choose “Use this take” to replay it and fine-tune the expression cue. The audio stays in this tab.')
+    return
+  }
   display('micGuide',forTest?scenarios[$('scenario').value].line+' Record it in six seconds. Put the change of feeling in your voice. Only Run sync test sends the saved audio to a provider.':'Record four seconds and listen back. The microphone check stays in this tab and is discarded when you close this window.')
 }
 $('scenario').onchange=()=>{disposeProbe();shown('useTake',false);updateGuide();display('micReport','Ready to record.') }
@@ -629,7 +658,7 @@ $('record').onclick=async()=>{
   $('scenario').disabled=true
   display('micReport','Waiting for microphone permission…')
   try{
-    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Open the local app in Chrome or Safari with microphone access.')
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Open Studio in Chrome or Safari with microphone access.')
     const stream=await microphone()
     if(p!==probe){stream.getTracks().forEach(t=>t.stop());return}
     p.stream=stream
@@ -881,8 +910,33 @@ async function end(reason='',bad=false){
     if(bad)refresh()
   }
 }
+function showRehearsal(){
+  const player=$('takeAudio')
+  if(state()!=='sync'||!take){
+    if(!player.paused)player.pause()
+    shown('subtitle',false)
+    return
+  }
+  const playing=!player.paused&&!player.ended
+  display('callLabel',playing?'Pause phrase':'Play phrase')
+  display('clock',clock(player.currentTime||0))
+  const cue=take.plan.findLast(item=>item.at<=player.currentTime)
+  const directed=faceSetting()==='match'&&cue
+  display('subtitle',directed?'Planned cue · '+cue.tag:'Audio preview')
+  shown('subtitle',playing)
+}
+if(pages){
+  for(const event of ['play','pause','timeupdate','ended'])$('takeAudio').addEventListener(event,showRehearsal)
+}
 $('call').onclick=async()=>{
   if(current){await end();return}
+  if(pages&&state()==='sync'){
+    if(!take)return openProbe(true)
+    const player=$('takeAudio')
+    if(!player.paused)return player.pause()
+    if(player.ended)player.currentTime=0
+    return player.play().catch(()=>notice('Use the audio player in Sync test to play the phrase.',true))
+  }
   if(!preview&&state()==='sync'&&!take){openProbe(true);return}
   if(!preview&&!online)await refresh()
   if(preview||!online||missing().length){openKeys();return}

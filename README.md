@@ -2,7 +2,9 @@
 
 **Can seeing an AI partner change how well a conversation goes?** Duplex Studio is a browser-based test bench for that question. It connects a live voice model to a customizable talking face, lets the model see a camera and a shared screen, and includes controls for testing each part separately.
 
-**v6 · Local research prototype · Node.js 22.13+ · No npm dependencies to install**
+**[Open Duplex Studio v6 in your browser](https://zwangab91.github.io/duplex-studio/studio/)** · [Start a private live session in GitHub Codespaces](https://codespaces.new/zwangab91/duplex-studio)
+
+The GitHub Pages preview opens on **Anam → Liv → Sync test**. Record a phrase, choose **Use this take** and play it back. Adjust the expression timing, try a custom portrait or switch to **Voice + face → Desk coworker** to open the practice dashboard. This preview displays the portrait and planned cues. Live speech and animated video need the server described below.
 
 **Try the research tools in your browser** · [Digital Human Economics](https://zwangab91.github.io/duplex-studio/Digital-Human-Economics.html) · [Duplex Decision Lab](https://zwangab91.github.io/duplex-studio/Duplex-Decision-Lab.html)
 
@@ -26,7 +28,15 @@ A separate **Sync test** replays the same speech through different renderers. Us
 
 ## Quick start
 
-In a terminal with Git and Node.js 22.13 or newer, run the following.
+### In a browser with live providers
+
+1. [Create a GitHub Codespace](https://codespaces.new/zwangab91/duplex-studio) on `main`. This starts a copy of the server in your own GitHub environment. GitHub sign-in is required. [Codespaces compute and storage](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) and provider calls can incur charges.
+2. Studio should open in a browser tab. If it does not, go to **Ports**, check that **4173** is **Private** and choose **Open in Browser**. Use a full browser tab for microphone and screen access. If the server has stopped, run `node .devcontainer/studio.mjs` in the Codespace terminal.
+3. In that tab, select **API keys** and enter keys for your chosen providers. This server ignores environment credentials, including Codespaces secrets. It keeps the keys you enter in memory, scoped to the tab, until one hour of inactivity or a server restart. Keep the port private, clear the temporary keys when done and stop or delete the Codespace.
+
+### On your own computer
+
+In a terminal with Git and Node.js 22.13 or newer, run the following. No npm dependencies are required.
 
 ~~~sh
 git clone https://github.com/zwangab91/duplex-studio.git
@@ -35,6 +45,8 @@ npm start
 ~~~
 
 The checked-in worker lets a fresh clone start immediately. On macOS you can also double-click [Start-Duplex.command](Start-Duplex.command) in the **cloned folder**. Keep Terminal open. Use the new private launch link printed there if a tab does not open automatically. The default is loopback port 4173, with up to ten additional ports if occupied. Check the tab says **Duplex Studio · v6**. A bare address or an old bookmark may load a page without authorizing the session.
+
+### Your first call
 
 1. Start with **Voice only** and a single voice provider, or use the default **GPT-Live-1.2 + Anam**. Use headphones. Open **API keys** for the required fields and dashboard links.
 2. On a trusted Mac, choose **Save to Keychain** once. v4–v6 share entries. Saved fields appear blank. For other systems, use **Use temporarily** or configure a private local `.env` from [.env.example](.env.example).
@@ -68,7 +80,7 @@ Only use original synthetic adults or consenting adults whose likeness you have 
 
 ~~~mermaid
 flowchart TD
-    UI["Browser controls"] --> Broker["Local Node server and bundled API"]
+    UI["Browser controls"] --> Broker["Private Node server and bundled API"]
     Broker -->|"Session setup and SDP"| Voice["OpenAI or Gemini"]
     Broker -->|"Scoped session setup"| Face["Anam, LemonSlice or Simli"]
     Mic["Microphone"] -->|"WebRTC"| Voice
@@ -84,7 +96,7 @@ flowchart TD
     Face -->|"Returned sound and video"| Play
 ~~~
 
-1. **Setup.** The browser requests sessions through the local server. It checks Host, Origin, a per-launch value and the tab ID. The server exchanges credentials for SDP answers, short-lived grants or session material. Live media generally flows between the browser and providers. See [API implementation](src/api.js).
+1. **Setup.** The browser requests sessions through the private server. It checks Host, Origin and the tab ID. The desktop launcher also requires a per-launch value. The server exchanges credentials for SDP answers, short-lived grants or session material. Live media generally flows between the browser and providers. See [API implementation](src/api.js).
 2. **Speech.** In avatar mode, the raw model track stays muted. A worklet filters and resamples it to 16 kHz, mono, signed little-endian PCM. Forty-millisecond packets feed either a continuous stream or an utterance detector. Only the rendered return is audible.
 3. **Performance.** English and Chinese caption rules request expression changes. A separate optional local camera worker detects sustained smile movement, brow lifts and nods during listening gaps. These are motion cues. Their timing and visual effect need human review.
 4. **Vision.** For GPT calls a single reserved video sender carries either input directly. With both active, a 1600 × 800 canvas places the whole screen on the left and the camera on the right at up to 12 fps. This avoids covering content and reduces space for small text. Disable the camera when fine detail matters.
@@ -133,7 +145,7 @@ npm test
 npm run package:mac
 ~~~
 
-The build requires Bash. It regenerates [worker/index.js](worker/index.js) from `src/` and recreates `dist/`. Commit the regenerated worker with source changes. The validator imports the deployment artifact and checks its fetch handler. The 79 tests in this revision use synthetic audio, mock browser and provider objects and local files. They include five checks for the portable tools and internal documentation links. They do not establish live compatibility, perceptual parity or market demand. The packaging command recreates `dist/` with the standalone Mac launcher and a browser-check page. It does not sign or notarize the launcher.
+The build requires Bash. It regenerates [worker/index.js](worker/index.js) from `src/` and recreates `dist/`. Commit the regenerated worker with source changes. The validator imports the deployment artifact and checks its fetch handler. The automated tests use synthetic audio, mock browser and provider objects and local files. They include five checks for the portable tools and internal documentation links. They do not establish live compatibility, perceptual parity or market demand. The packaging command recreates `dist/` with the standalone Mac launcher and a browser-check page. It does not sign or notarize the launcher.
 
 | Where | Responsibility |
 | --- | --- |
@@ -153,7 +165,7 @@ node .agents/skills/duplex-evaluation/scripts/summarize.mjs /path/to/Duplex-runs
 
 ## Privacy and limits
 
-- This build assumes one trusted operator. Leave it on loopback. The hosted adapter depends on a trusted upstream identity boundary. Do not expose it directly as a public signup service.
+- The desktop server assumes one trusted operator and binds to loopback. The [Codespaces adapter](.devcontainer/studio.mjs) accepts API requests only from the configured forwarded origin. Keep that port private. Neither server should be published as a shared service.
 - Sharing a camera sends frames to the selected GPT session even with local gesture processing off. Screen share requests no system audio. Muting the mic leaves video active. Start a fresh call to reset conversational context. Provider retention policies still apply.
 - The JSON export includes prompts, notes, face IDs and cue labels. Clips can repeat private content. Inspect files before sharing. Never commit real participant data, recordings, secrets, signed URLs or dashboard screenshots.
 - A floating always-on-top window was discussed and parked. Desktop control, live business integrations, robotics and autonomous social agents remain outside v6. The current evidence supports a working prototype and qualitative preferences. Nuplex parity, incremental value, profitability and a 10× uplift remain open questions.

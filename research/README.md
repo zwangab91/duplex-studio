@@ -1,6 +1,6 @@
 # Digital human market research
 
-[Duplex Studio](../README.md) · [Evidence index](../docs/reading-list.md) · [Agency pilot](../docs/pilot.md)
+[Try Duplex Studio](https://zwangab91.github.io/duplex-studio/studio/) · [Project guide](../README.md) · [Evidence index](../docs/reading-list.md) · [Agency pilot](../docs/pilot.md)
 
 [Explore both tools in your browser](https://zwangab91.github.io/duplex-studio/) alongside the two studies from December 19, 2026. No installation, account or API key is required. For offline use, open the HTML files from a local checkout.
 
@@ -32,4 +32,4 @@ The calculations run in the browser. External citations open third-party sites. 
 
 ## Publishing updates
 
-GitHub Pages serves the root of the `gh-pages` branch. After editing these tools on `main`, copy only `index.html`, `Digital-Human-Economics.html` and `Duplex-Decision-Lab.html` from this folder to the root of `gh-pages`. Keep `.nojekyll` in place and push the branch to publish the changes.
+Run `npm run build:pages` from the project root. Publish only the contents of `dist/pages/`, including `.nojekyll` and `studio/`, to the root of the `gh-pages` branch. The build selects the two research tools, landing page and browser preview. Keep the rest of `dist/` off GitHub Pages.

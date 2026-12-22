@@ -56,7 +56,7 @@ async function status(env,vault,tab) {
     if(store)try{saved[p]=await store.has(p)}catch{locked=true}
     present[p]=temporary[p] || saved[p] || provided[p]
   }))
-  return {present,provided,temporary,saved,local:!!vault,keychain:!!store,locked}
+  return {present,provided,temporary,saved,local:!!vault,keychain:!!store,locked,codespace:env.CODESPACE===true}
 }
 async function providerKeys(path,env,vault,tab){
   const mem=vault?.get(tab)||{},store=vault&&env.LOCAL_KEYCHAIN,values={}

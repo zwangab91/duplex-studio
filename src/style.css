@@ -342,3 +342,10 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
  #scenarioChoice {flex-wrap:wrap}
  #directionBox .select select {min-width:0}
 }
+
+/* Only the public Studio preview uses the browser rehearsal controls. */
+.webNote{display:flex;align-items:center;justify-content:space-between;gap:14px;width:min(1180px,94%);margin:18px auto 0;background:#e3f6f0;color:#20564d;border-radius:14px;padding:12px 16px;font-size:14px}
+.webNote strong{margin-right:6px}
+.webNote button{flex:none;border-color:#addad0;color:#0b6153}
+.launchOptions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+@media(max-width:780px){.webNote{max-width:600px;margin-top:12px;flex-wrap:wrap;gap:8px}}

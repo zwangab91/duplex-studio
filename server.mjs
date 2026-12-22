@@ -66,10 +66,17 @@ export function ramVault(clock=Date.now) {
 }
 export function makeAdapter(port,env) {
   const host='127.0.0.1:'+port
+  return serveStudio('http://'+host,new Set([host]),env)
+}
+
+// Both adapters pin their origin at startup. Never derive it from request
+// headers, including X-Forwarded-Host, or rewrite the browser's Origin.
+export function serveStudio(origin,hosts,env) {
   return async (req,res)=>{
     try {
-      if(req.headers.host!==host || !/^\/(?!\/)/.test(req.url) || req.url.includes('\\'))return res.writeHead(403).end()
-      const url=new URL('http://'+host+req.url)
+      if(!hosts.has(req.headers.host) || !/^\/(?!\/)/.test(req.url) || req.url.includes('\\'))return res.writeHead(403).end()
+      const url=new URL(req.url,origin)
+      if(url.origin!==origin)return res.writeHead(403).end()
       const chunks=[]
       let size=0
       for await(const b of req) {

@@ -4,6 +4,8 @@
 
 **v6 · Local research prototype · Node.js 22.13+ · No npm dependencies to install**
 
+**Try the research tools in your browser** · [Digital Human Economics](https://zwangab91.github.io/duplex-studio/Digital-Human-Economics.html) · [Duplex Decision Lab](https://zwangab91.github.io/duplex-studio/Duplex-Decision-Lab.html)
+
 [Quick start](#quick-start) · [Operator guide](docs/field-guide.md) · [Session history](docs/session-history.md) · [Reusable skills](#reusable-skills) · [Founder research](#founder-research)
 
 ## How the project started
@@ -113,10 +115,10 @@ Each directory under [`.agents/skills`](.agents/skills) contains a task-specific
 
 | Research question | Report | Interactive tool |
 | --- | --- | --- |
-| Can a voice model and a customizable face replace Nuplex for a sales consultation? | [Nuplex feasibility · 9 pages](research/Nuplex-Feasibility.pdf) | [Digital Human Economics](research/Digital-Human-Economics.html) compares provider costs, monthly contribution and break-even visits. |
-| When does seeing a partner change the outcome? | [When a Face Matters · 25 pages](research/When-a-Face-Matters.pdf) | [Duplex Decision Lab](research/Duplex-Decision-Lab.html) ranks 24 opportunities, estimates trial size and generates fictional rehearsal cases. |
+| Can a voice model and a customizable face replace Nuplex for a sales consultation? | [Nuplex feasibility · 9 pages](research/Nuplex-Feasibility.pdf) | [Digital Human Economics](https://zwangab91.github.io/duplex-studio/Digital-Human-Economics.html) compares provider costs, monthly contribution and break-even visits. |
+| When does seeing a partner change the outcome? | [When a Face Matters · 25 pages](research/When-a-Face-Matters.pdf) | [Duplex Decision Lab](https://zwangab91.github.io/duplex-studio/Duplex-Decision-Lab.html) ranks 24 opportunities, estimates trial size and generates fictional rehearsal cases. |
 
-**Run the tools locally.** Open either HTML file from the [research folder](research) in a browser. On GitHub, use **Download raw file** first. Both tools work without API keys or a running Studio server. The research is dated December 19, 2026. Recheck pricing and product availability before budgeting.
+Both [interactive tools](https://zwangab91.github.io/duplex-studio/) run in your browser without a download, API key or Studio server. The [research folder](research) also includes offline copies. The research is dated December 19, 2026. Recheck pricing and product availability before budgeting.
 
 The [decision history](docs/session-history.md) tracks six iterations, from the first Simli trial to concurrent screen and camera sharing. The [opportunity map](.agents/skills/duplex-product/references/market-map.md) compares 24 product directions. The [reading list](docs/reading-list.md) indexes 60 public references from the original research. Costs and conversion targets are planning assumptions.
 

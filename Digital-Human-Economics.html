@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does a face earn its keep? | Digital human economics</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{background:#f5f5ef;color:#172d30;margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1160px;margin:auto;padding:30px 32px 46px}header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:0 0 13px;border-bottom:2px solid #17383a}h1,h2,h3,p{margin:0}
+h1,h2{font-family:Georgia,serif;letter-spacing:-.025em;font-weight:400}h1{font-size:clamp(36px,4.5vw,59px);margin:19px 0 7px;line-height:1.1}h2{font-size:27px;line-height:1.2;margin-bottom:8px}h3,header,legend,.kicker{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.55px;color:#25665e}
+.lede{font-size:16px;color:#475c5c;max-width:75ch}nav{display:flex;gap:7px;flex-wrap:wrap;margin:21px 0}button,select,input{font:inherit;cursor:pointer;border:1px solid #c7d3d0;background:white;color:#152c2e;border-radius:6px;min-width:0;padding:7px 9px}button{font-size:13px;font-weight:600;padding:9px 14px}button[aria-pressed=true],button:hover{background:#194949;color:white;border-color:#194949}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #e6ad4d;outline-offset:2px}
+input{font-variant-numeric:tabular-nums;text-align:right;width:103px;color:#165b87;cursor:text}input:invalid{border-color:#b94b31}select{width:100%;color:#165b87;margin:5px 0}#print{margin-left:auto;border-color:#9db5b1;background:transparent;color:#194949}
+#summary{display:grid;grid-template-columns:repeat(4,1fr);border-radius:10px;margin-bottom:23px;background:#10393b;color:white;overflow:hidden}.metric{padding:19px 23px}.metric+.metric{border-left:1px solid #306063}.metric span{font-size:12px;color:#c6dcda}.metric b{display:block;margin:4px 0 3px;font:normal 32px/1.15 Georgia,serif;overflow-wrap:anywhere}.metric small{color:#a9cac6;font-size:12px}#net{color:#b1f1c4}#net.neg,.neg{color:#b24b2f}#net.neg{color:#ffb598}
+.layout{display:grid;grid-template-columns:29.5% 1fr;gap:23px;align-items:start}aside,section{border:1px solid #d9dfd8;background:#fff;border-radius:9px;padding:21px 22px}section+section{margin-top:19px}fieldset{padding:0 0 15px;border:0;margin:0 0 17px;border-bottom:1px solid #d6dfda;min-width:0}fieldset:last-child{padding:0;margin:0;border:0}legend{margin:0 0 10px;padding:0}
+label{font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:5px;margin:7px 0}label.whole{display:block;margin-top:13px}small,.hint{font-size:12px;color:#546866;line-height:1.52}.lead{color:#49605f;font-size:14px;margin-bottom:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:right}th,td{padding:8px 4px;border-bottom:1px solid #e1e7e1}th:first-child,td:first-child{text-align:left}th{font-size:11px;color:#56706d}tr.active{background:#e8f5ef;font-weight:600}td:first-child{padding-left:7px}td:last-child{padding-right:7px}td small{display:block;font-weight:400;font-size:11px}#warn{color:#873918;background:#fff0da;border-left:4px solid #bd6633;padding:13px 16px;border-radius:4px;font-size:14px;margin-bottom:14px}.bar{width:25%}.bar i{display:block;height:9px;background:#92a7a5;border-radius:0 3px 3px 0}tr.active .bar i{background:#167460}.note{background:#f0f6f1;border-radius:5px;padding:12px 14px;font-size:13px;color:#234745;margin-top:14px}
+details{font-size:13px;color:#485b59}summary{cursor:pointer;font-weight:600;color:#174f4b}details p,details ul{margin:9px 0}ul{padding-left:18px}li{margin:6px 0}a{color:#11695b;text-decoration:underline;text-underline-offset:2px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:15px 0 6px}.cols>div{border-left:3px solid #46947c;padding-left:15px}strong.num{font:normal 26px/1.2 Georgia,serif;display:block;margin-bottom:5px}.cols p{font-size:13px;color:#49605f}#calc p{margin-top:10px}.line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1px solid #e4e9e4;padding:6px 1px;font-size:14px}.line b{font-weight:500}.line.tot{font-weight:700;border-bottom:0;border-top:1.5px solid #174744}.line.tot b{font-weight:700}footer{padding:18px 0 0;color:#506460;font-size:12px}
+@media(max-width:900px){main{padding:20px}.layout{grid-template-columns:32% 1fr;gap:13px}aside,section{padding:15px}.metric{padding:15px}.metric b{font-size:25px}input{width:86px}.bar{width:16%}}
+@media(max-width:700px){main{padding:15px 12px}.layout{display:flex;flex-direction:column;gap:16px}.layout>*{width:100%}#summary{grid-template-columns:1fr 1fr}.metric{border:1px solid #386064}.bar{display:none}h2{font-size:23px}#print{margin-left:0}header{font-size:10px}nav{gap:6px}button{padding:8px 9px}fieldset{margin-bottom:12px}label{font-size:14px}input{width:117px}th,td{font-size:12px;padding:7px 3px}.cols{gap:10px}.cols>div{padding-left:9px}strong.num{font-size:22px}}
+@media print{body{background:white}main{padding:0}nav{display:none}section,fieldset{break-inside:avoid}#summary{print-color-adjust:exact;-webkit-print-color-adjust:exact}.layout{display:block}aside{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:12px}h1{font-size:34px}header{font-size:10px}a{color:inherit}}
+</style>
+</head>
+<body><main>
+<header><span>Founder research &nbsp;/&nbsp; Digital humans</span><span>19 Dec 2026 &nbsp; · &nbsp; USD</span></header>
+<h1>Does a face earn its keep?</h1>
+<p class="lede">Compare the cost of a conversation with the value of an attended consultation. Change the assumptions to test your own pilot. Prices reflect the research date. Check current rates before budgeting. Customer behavior and operating costs are hypothetical.</p>
+<nav aria-label="Scenario presets">
+<button data-p="lean">Lean pilot</button><button data-p="base" aria-pressed="true">One site</button><button data-p="ten">Ten sites</button><button data-p="support">High support</button><button data-p="busy">Heavy usage</button><button id="print">Print model</button></nav>
+<div id="warn" role="alert" hidden></div>
+<div id="summary" aria-live="polite">
+<div class="metric"><span>Recurring revenue</span><b id="mrr"></b><small id="ann"></small></div>
+<div class="metric"><span>Service cost / minute</span><b id="unit"></b><small id="traffic"></small></div>
+<div class="metric"><span>Monthly surplus</span><b id="net"></b><small id="margin"></small></div>
+<div class="metric"><span>Extra visits to break even</span><b id="visits"></b><small>Per site, per month</small></div>
+</div>
+<div class="layout">
+<aside><form id="settings" autocomplete="off" onsubmit="return false">
+<fieldset><legend>01 &nbsp; Commercial terms</legend>
+<label>Paying sites<input id="sites" type="number" min="1" max="100000" required value="1"></label>
+<label>Fee per site, $/mo<input id="fee" type="number" min="0" max="1000000" step="any" required value="499"></label>
+<label>Minutes included per site<input id="incl" type="number" min="0" max="1000000" step="any" required value="1000"></label>
+<label>Extra $/min<input id="extra" type="number" min="0" max="500" step="any" required value="0.4"></label>
+<label>Live minutes per site<input id="mins" type="number" min="1" max="1000000" step="any" required value="1000"></label>
+<p class="hint">Use actual connected minutes, including pauses and failed interactions. Assume equal usage across sites.</p></fieldset>
+<fieldset><legend>02 &nbsp; Technology</legend>
+<label class="whole">Provider combination<select id="stack"><option value="gpt">GPT-Live-1.2 + Simli</option><option value="gem">Gemini Live Duplex 1 + Simli</option><option value="gvo">GPT-Live-1.2 voice only</option><option value="nu">Nuance Live</option><option value="hey">GPT-Live-1.2 + LiveAvatar LITE</option><option value="ana">GPT-Live-1.2 + Anam</option><option value="own">Custom all-in media rate</option></select></label>
+<label class="whole">Minimum Simli tier<select id="tier"><option value="0">Hobby · $10 / mo</option><option value="1" selected>Pro · $49 / mo</option><option value="2">Scale · $249 / mo</option></select></label>
+<label>Peak sessions, total<input id="peak" type="number" min="1" max="5000" required value="3"></label>
+<label>New faces per month, total<input id="faces" type="number" min="0" max="5000" required value="1"></label>
+<label>Caller camera, % of time<input id="cam" type="number" min="0" max="100" step="any" required value="0"></label>
+<label>Custom media, $/min<input id="own" type="number" min="0" max="100" step="any" required value="0.10"></label>
+<p class="hint">Camera means input from the visitor. The avatar output is costed separately in each combination. Custom pricing replaces both.</p>
+</fieldset>
+<fieldset><legend>03 &nbsp; Operations</legend>
+<label>Other service $/min<input id="ops" type="number" min="0" max="100" step="any" required value="0.015"></label>
+<label>Payment fees, %<input id="pay" type="number" min="0" max="100" step="any" required value="3"></label>
+<label>Monthly support h/site<input id="hours" type="number" min="0" max="1000" step="any" required value="1"></label>
+<label>Value of time, $/h<input id="hourly" type="number" min="0" max="5000" step="any" required value="75"></label>
+<label>Shared overhead, $/mo<input id="fixed" type="number" min="0" max="10000000" step="any" required value="100"></label>
+<label>Acquisition + setup $/site<input id="cac" type="number" min="0" max="1000000" step="any" required value="600"></label>
+<p class="hint">Allow for delegation, tokens, relay, bandwidth, logging and retries. Acquisition plus setup is used only for payback.</p></fieldset>
+<fieldset><legend>04 &nbsp; Customer returns</legend>
+<label>Visitors per site / mo<input id="views" type="number" min="1" max="100000000" required value="10000"></label>
+<label>Close rate per held visit, %<input id="close" type="number" min="0" max="100" step="any" required value="20"></label>
+<label>Contribution per sale, $<input id="sale" type="number" min="0" max="1000000" step="any" required value="1500"></label>
+<label>Cost to serve one visit, $<input id="visitcost" type="number" min="0" max="100000" step="any" required value="75"></label>
+<label>Control visit rate, %<input id="p0" type="number" min="0" max="100" step="any" required value="2"></label>
+<label>Test visit rate, %<input id="p1" type="number" min="0" max="100" step="any" required value="2.5"></label>
+<p class="hint">Visit rate is the percentage of all eligible visitors who attend a qualified consultation, including those who never engage the agent.</p></fieldset>
+</form></aside>
+<div id="results">
+<section><h2>What the providers charge</h2>
+<p class="lead">Monthly spend at the same volume. These are different product capabilities. The highlighted row drives the model.</p>
+<table><thead><tr><th>Stack and assumed plan</th><th class="bar"></th><th>Monthly</th><th>Per min</th></tr></thead><tbody id="rates"></tbody></table>
+<p id="compare" class="note"></p>
+<p class="hint" style="margin-top:10px">Each row includes the relevant media subscription and voice charges. It excludes your other service costs. A dash indicates an unpriced capacity or feature constraint. See the plan notes below.</p>
+</section>
+<section><h2>One month of operations</h2>
+<p class="lead">All sites combined. Support is valued as a real cost even if you do it yourself.</p>
+<div id="ledger"></div>
+<div class="cols"><div><strong class="num" id="price"></strong><p>Invoice needed per site for 70% contribution after fees and support, before fixed costs.</p></div><div><strong class="num" id="payback"></strong><p>Months to recover acquisition and setup from site contribution, before fixed costs or churn.</p></div></div>
+<p class="note" id="risk"></p></section>
+<section><h2>What the buyer needs to gain</h2>
+<p class="lead">Count additional attended, qualified consultations per site. A shift from the existing form to the avatar is worth zero on its own.</p>
+<div class="cols"><div><strong class="num" id="value"></strong><p>Expected contribution per incremental visit after the cost of serving it.</p></div><div><strong class="num" id="lift"></strong><p>Incremental conversion needed to pay your monthly invoice, in percentage points.</p></div></div>
+<p class="note" id="buyer"></p>
+<div id="calc"><p class="kicker">Two-arm test sizing</p>
+<div class="cols"><div><strong class="num" id="power"></strong><p>Approximate visitors needed in each arm at the selected control and test rates.</p></div><div><strong class="num" id="months"></strong><p>Months at one site's eligible volume, before time for appointments to mature.</p></div></div>
+<p class="hint">Equal allocation, two-sided 5% significance, 80% power, independent unique visitors, normal approximation. Plan for clustering, repeat visits or multiple comparisons separately. The proposed lift is a design input, not an observed result.</p></div>
+</section>
+<section><h2>Assumptions and sources</h2>
+<details open><summary>How plans are selected</summary><ul>
+<li><a href="https://developers.openai.com/api/docs/models/gpt-live-1.2">GPT-Live-1.2</a> costs $0.05/min active with $0.02/min extra during camera input. <a href="https://aistudio.google.com/docs/pricing#gemini-live-duplex-1">Gemini Live Duplex 1</a> starts at $0.09/min, plus $0.015/min during 1 fps camera input. Both need an allowance for backend work. No standby discounts assumed.</li>
+<li><a href="https://www.simli.com/pricing">Simli</a> uses the first tier at or above the selected minimum that can cover minutes, concurrent sessions and new avatars. Hobby includes 1,000 / 2 / 1, Pro 5,500 / 10 / 5 and Scale 27,500 / 50 / 25, respectively. Costs are $10, $49 and $249 per month. Only included minutes are modeled. Verify overages and <a href="https://www.simli.com/legal/terms-of-service">usage rights</a> with Simli.</li>
+<li><a href="https://docs.nuancelabs.ai/limits">Nuance Live</a> costs $0.10/min. A $10, $250 or $500 rolling spend or credit purchase enables 4, 8 or 12 sessions. The table models consumption expense, excluding advance credit purchases. <a href="https://docs.nuancelabs.ai/configure/personas">The stock persona</a> is a comparator even when custom faces are requested.</li>
+<li><a href="https://www.liveavatar.com/pricing">LiveAvatar LITE</a> uses the cheaper of Essential ($99 for 1,100 minutes, $0.095 extra) and Business ($475 for 6,000 minutes, $0.09 extra). <a href="https://anam.ai/pricing">Anam</a> selects the lowest monthly spend across Starter, Explorer, Growth and Professional that covers the peak. See the vendor for avatar slots, session lengths and add-ons. Stock faces assumed on both.</li>
+<li>All providers are modeled on identical active durations. Real clocks differ on setup, idle time, minimums and rounding. Verify voice account quotas, session limits, replica rights, region and data terms. Quoted prices can change. No tax, free credits, annual discounts or unverified volume rates are included.</li></ul></details>
+<details><summary>Formulas and limits</summary><p>Recurring revenue is sites × base fee. Usage charges are modeled separately. Service cost equals voice and avatar invoices plus other service spend. Contribution deducts service, payments and support. Surplus also deducts monthly shared overhead, before taxes, acquisition costs, churn, sales effort and product development.</p>
+<p>Contribution per visit is the chance of a sale times contribution per sale, less consultation cost. The break-even visit count rounds up. The necessary rate lift uses fractional expected visits. To compare two paid products, use the difference in customer bills instead of the full price.</p>
+<p>For two rates p and q between zero and one, with m their average, n per arm is the ceiling of [1.95996 √(2m(1−m)) + 0.84162 √(p(1−p)+q(1−q))]² / (p−q)². The calculation is for one predeclared contrast. The model does not pool sites or assume equal baseline risk across sites.</p></details></section>
+</div></div>
+<footer>Offline planning model. No analytics, microphone, camera or API calls. Changes last until reload. Use Print model to preserve a scenario.</footer>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), put=(id,x)=>el(id).textContent=x;
+const nf=(x,d=0)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=(x,d=0)=> x==null?'—':(x<0?'−':'')+'$'+nf(Math.abs(x),d);
+const pct=x=>x==null?'—':nf(100*x,1)+'%';
+const buttons=[...document.querySelectorAll('[data-p]')];
+const form=el('settings'),controls=[...form.querySelectorAll('input,select')];
+const defaults=Object.fromEntries(controls.map(f=>[f.id,f.value]));
+const presets={lean:{tier:0,peak:2},base:{},ten:{sites:10,faces:10,peak:15},support:{hours:4},busy:{mins:2000,peak:6}};
+buttons.forEach(b=>b.onclick=()=>{for(const [id,v] of Object.entries({...defaults,...presets[b.dataset.p]}))el(id).value=v;buttons.forEach(k=>k.setAttribute('aria-pressed',k===b?'true':'false'));paint()});
+el('print').onclick=()=>window.print();
+function getRates(x){
+ const M=x.sites*x.mins,G=M*(0.05+x.cam*0.0002),J=M*(.09+x.cam*0.00015);
+ const s=[['Hobby',10,1000,2,1],['Pro',49,5500,10,5],['Scale',249,27500,50,25]].slice(x.tier).find(c=>c[2]>=M&&c[3]>=x.peak&&c[4]>=x.faces);
+ const low=plans=>plans.filter(c=>c[4]>=x.peak).map(c=>[c[0],c[1]+Math.max(M-c[2],0)*c[3]]).sort((a,b)=>a[1]-b[1])[0];
+ const a=low([['Starter',12,50,.16,1],['Explorer',49,250,.14,3],['Growth',299,2000,.12,5],['Professional',999,8000,.11,10]]);
+ const h=low([['Essential',99,1100,.095,Infinity],['Business',475,6000,.09,Infinity]]);
+ return [
+ ['gvo','GPT-Live voice','Audio output only',G],
+ ['gpt','GPT-Live + Simli',s?s[0]+' · '+nf(s[2])+' min included':'Ask for a quote',s?G+s[1]:null],
+ ['gem','Gemini Duplex + Simli',s?s[0]+' · Plus text tokens':'Ask for a quote',s?J+s[1]:null],
+ ['nu','Nuance Live',x.peak<=12?'Bundled · Stock persona':'Ask for a quote',x.peak<=12 ? 0.1*M : null],
+ ['hey','GPT-Live + LiveAvatar',h[0]+' · LITE mode',G+h[1]],
+ ['ana','GPT-Live + Anam',a?a[0]:'Ask for a quote',a?G+a[1]:null],
+ ['own','Custom rate','Your assumption',x.own*M]];
+}
+function size(p,q){
+ if(p===q||p<=0||q<=0||p>=1||q>=1)return null;
+ const m=(p+q)/2;
+ return Math.ceil(((1.95996398454*Math.sqrt(2*m*(1-m))+.84162123357*Math.sqrt(p*(1-p)+q*(1-q)))/(p-q))**2)
+}
+function paint(){
+ const valid=form.checkValidity();
+ el('results').hidden=el('summary').hidden=!valid;el('warn').hidden=valid;
+ if(!valid){put('warn','Complete each field within its permitted range to calculate a scenario.');return}
+ const x=Object.fromEntries(controls.map(f=>[f.id,f.id==='stack'?f.value:+f.value]));
+ const rows=getRates(x),M=x.sites*x.mins,rate=rows.find(r=>r[0]===x.stack),A=rate[3];
+ const base=x.sites*x.fee,extra=x.sites*Math.max(0,x.mins-x.incl)*x.extra,R=base+extra;
+ const ops=M*x.ops,payment=R*x.pay/100,labor=x.sites*x.hours*x.hourly,C=A==null?null:R-A-ops-payment-labor,net=C==null?null:C-x.fixed;
+ const invoice=R/x.sites,worth=x.close/100*x.sale-x.visitcost,breakEven=worth>0?Math.ceil(invoice/worth):null;
+ const notes=[];
+ if(A==null)notes.push('No modeled self-serve plan covers this volume. Enter a confirmed effective custom media rate and select Custom all-in media rate. Financial results are blank until then.');
+ if(x.hours*x.sites>120)notes.push('Support alone would take over 120 hours a month. Check one-person capacity.');
+ if(x.stack==='nu'&&x.faces>0)notes.push('Nuance Live is priced as a stock-face benchmark. Its public API does not supply your custom identities.');
+ if(x.stack==='nu'&&x.peak<=12&&A<(x.peak<=1?0:x.peak<=4?10:x.peak<=8?250:500))notes.push('Nuance may require an upfront credit purchase to unlock the selected peak. See plan notes.');
+ if(x.stack==='gem'&&A!=null) notes.push('Gemini Live Duplex 1 has paid concurrency tiers of 10, 25 and 50. Check the project quota and include text reasoning in other service costs.');
+ if(['hey','ana'].includes(x.stack)&&x.faces>0)notes.push('This is a stock-avatar cost comparison. Check custom-avatar limits and fees before quoting.');
+ if(x.stack==='gvo'&&x.faces>0)notes.push('Voice-only control selected. New face requests are ignored.');
+ if(x.stack==='own')notes.push('The custom rate is assumed to include all media, minimums and capacity. Verify against a quote.');
+ if(notes.length){el('warn').hidden=false;put('warn',notes.join(' '))}
+ put('mrr',usd(base));put('ann',usd(base*12)+' annualized base');put('unit',A==null?'—':usd((A+ops)/M,3));put('traffic',nf(M,Number.isInteger(M)?0:1)+' monthly minutes');
+ put('net',usd(net,2));el('net').classList.toggle('neg',net!=null&&net<0);put('margin',net==null||!R?'Before acquisition and tax':pct(net/R)+' after shared costs');
+ put('visits',breakEven==null?'No payback':nf(breakEven));
+ const mx=Math.max(...rows.map(r=>r[3]||0),1);
+ el('rates').innerHTML=rows.map(r=>'<tr class="'+(r[0]===x.stack?'active':'')+'"><td>'+r[1]+'<small>'+r[2]+'</small></td><td class="bar"><i style="width:'+100*(r[3]||0)/mx+'%"></i></td><td>'+usd(r[3],2)+'</td><td>'+(r[3]==null?'—':usd(r[3]/M,3))+'</td></tr>').join('');
+ const gap=A==null?null:(A-rows[0][3])/x.sites;
+ put('compare',gap==null?'Select a priced row to compare with GPT-Live voice.':x.stack==='gvo'?'This is the voice-only control. Keep the same voice and workflow when testing video.':'Compared with GPT-Live voice alone, this choice costs '+usd(Math.abs(gap),2)+(gap<0?' less':' more')+' per site per month. '+(x.stack==='gpt'?'This is the modeled cost of adding the face.':'Differences can include a change in the voice provider.'));
+ const line=(name,v,main=false)=>'<div class="line'+(main?' tot':'')+'"><span>'+name+'</span><b>'+v+'</b></div>';
+ el('ledger').innerHTML=line('Base + usage charges',usd(base,2)+' + '+usd(extra,2))+line('Voice and avatar providers',usd(A,2))+line('Other service costs',usd(ops,2))+line('Payment processing',usd(payment,2))+line('Support time ('+nf(x.hours*x.sites,1)+' hours)',usd(labor,2))+line('Contribution before shared overhead',usd(C,2),true)+line('Contribution margin',C==null||!R?'—':pct(C/R))+line('Shared overhead',usd(x.fixed,2))+line('Surplus before acquisition and tax',usd(net,2),true);
+ put('price',A==null?'—':x.pay>=30?'Infeasible':usd((A+ops+labor)/x.sites/(.30-x.pay/100),2));
+ put('payback',C==null?'—':C<=0?'No payback':nf(x.cac*x.sites/C,1));
+ put('risk',A==null?'No quote assumed.':(x.hourly===0?'Support time is valued at zero.':'At this fee, the break-even support budget is '+nf(Math.max(0,(R-A-ops-payment-x.fixed)/x.sites/x.hourly),2)+' hours per site each month. ')+(net<0?'This case loses money before new-customer acquisition.':'Compare with actual support logs before adding sites.'));
+ put('value',usd(worth,2));put('lift',worth<=0?'—':nf(100*invoice/worth/x.views,4)+' pp');
+ const delta=x.views*(x.p1-x.p0)/100;
+ put('buyer',worth<=0?'A new appointment has no positive expected contribution. Revisit deal economics.':'A '+nf(x.p0,2)+'% to '+nf(x.p1,2)+'% change would yield '+nf(delta,1)+' incremental held visits per month at full rollout, worth '+usd(delta*worth,2)+' before a '+usd(invoice,2)+' invoice. This is a scenario, not a forecast.'+(x.p0+100*invoice/worth/x.views>100?' The required lift exceeds available traffic.':''));
+ const N=size(x.p0/100,x.p1/100);
+ put('power',N?nf(N):'Use distinct interior rates');put('months',N?nf(2*N/x.views,2):'—');
+}
+form.addEventListener('input',()=>{buttons.forEach(k=>k.setAttribute('aria-pressed','false'));paint()});paint();
+</script></body></html>

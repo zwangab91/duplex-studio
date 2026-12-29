@@ -125,11 +125,14 @@ async function api(path,body={},signal) {
   if(!res.ok||data.error)throw new Error(data.error||'Could not complete the request.')
   if(hosted&&path==='status'){
     clearTimeout(expiryTimer)
+    const remaining=Object.values(data.remembered||{}).map(at=>at-Date.now())
     if(res.headers.has('X-Studio-Remaining')){
       const msLeft=Number(res.headers.get('X-Studio-Remaining'))
       data.until=new Date(Date.now()+msLeft).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})
-      expiryTimer=setTimeout(refresh,msLeft+100)
+      remaining.push(msLeft)
     }
+    // A full 30 days exceeds the signed 32-bit limit on browser timers.
+    if(remaining.length)expiryTimer=setTimeout(refresh,Math.max(10000,Math.min(2e9,Math.min(...remaining)+250)))
   }
   return data
 }
@@ -146,7 +149,11 @@ function readiness(){
   $('readyPanel').classList.toggle('good',ok)
   $('keyDot').classList.toggle('good',ok)
   const usingKeychain=needed().every(p=>config.saved?.[p]&&!config.temporary?.[p])
-  display('readyInfo',preview?'Preview only. Start the Mac launcher to connect.':!online?'Waiting for the server.':ok?(usingKeychain?'Ready · Keys saved in Keychain.':config.until?'Keys set until '+config.until+' in this tab.':'Credentials configured.'):config.locked?'Check Keychain access.':'Missing '+pretty(absent)+'.')
+  let ready='Credentials configured.'
+  if(usingKeychain)ready='Ready · Keys saved in Keychain.'
+  else if(hosted&&needed().every(p=>config.remembered?.[p]&&!config.temporary[p]))ready='Ready · Keys remembered in this browser.'
+  else if(config.until)ready='Temporary keys until '+config.until+' in this tab.'
+  display('readyInfo',preview?'Preview only. Start the Mac launcher to connect.':!online?'Waiting for the server.':ok?ready:config.locked?'Check Keychain access.':'Missing '+pretty(absent)+'.')
   shown('addKeys',!ok)
   display('addKeys',preview?'How to start':'Set up keys')
   const name=rendererName()
@@ -362,6 +369,13 @@ $('full').onclick=async()=>{
     else notice('Full screen is available during video calls on this browser.')
   }catch{notice('Full screen is unavailable in this browser.',true)}
 }
+function saveButtonLabel(){
+  if(!hosted)return config.keychain?'Save to Keychain':'Use temporarily'
+  const input=Object.keys(keys).some(p=>$('key-'+p)?.value.trim())
+  if($('rememberKeys').checked)return 'Remember for 30 days'
+  return !input&&!missing().length?'Done':'Use for 1 hour'
+}
+const savedDate=expires=>new Date(expires).toLocaleDateString(undefined,{month:'short',day:'numeric'})
 function openKeys(){
   if(pages){
     display('keyGuide','This setup uses '+pretty(needed())+'. Live speech and animated video require a provider account and may incur charges.')
@@ -375,7 +389,10 @@ function openKeys(){
     return
   }
   const local=config.local&&!preview
-  const hasTemporary=Object.values(config.temporary||{}).some(Boolean)
+  const temps=Object.keys(keys).filter(p=>config.temporary?.[p])
+  const hasTemporary=temps.length>0
+  const canRemember=hosted&&!!config.remembered
+  const hasRemembered=canRemember&&Object.keys(config.remembered).length>0
   display('keyGuide',preview?'Open Start-Duplex.command in the project folder to use live API keys. This preview can test your microphone and score the public Emma demo.':'This test uses '+pretty(needed())+'. Leave configured fields blank to keep those keys.')
   $('fields').replaceChildren()
   const optional=el('div'),toggle=el('button','Show other providers','link')
@@ -386,15 +403,19 @@ function openKeys(){
     const [name,url]=keys[p],row=el('div',undefined,'row'),label=el('label',name),link=el('a','Get key')
     label.htmlFor='key-'+p
     const saved=config.saved?.[p],temporary=config.temporary?.[p]
-    const source=temporary?'Temporary':saved?'Saved in Keychain':config.provided[p]?'Environment':config.present[p]?'In memory':needed().includes(p)?'Needed':'Optional'
-    label.append(el('small',source,saved&&!temporary?'savedKey':''))
+    const expires=config.remembered?.[p]
+    const source=expires?(temporary?'Temporary · also saved':'Saved until '+savedDate(expires)):
+      temporary?'Temporary':saved?'Saved in Keychain':config.provided[p]?'Environment':config.present[p]?'In memory':needed().includes(p)?'Needed':'Optional'
+    const badge=el('small',source,(expires||saved)&&!temporary?'savedKey':'')
+    if(expires)badge.title='Remembered until '+new Date(expires).toLocaleString()
+    label.append(badge)
     link.target='_blank';link.rel='noopener noreferrer';link.href=url
     const links=el('span',undefined,'keyLinks')
-    if(local&&saved){
+    if(local&&(saved||expires)){
       const forget=el('button','Forget','link')
       forget.type='button'
-      forget.setAttribute('aria-label','Forget '+name+' from Keychain')
-      forget.onclick=()=>updateKeys('forget',p)
+      forget.setAttribute('aria-label','Forget '+name+(expires?' on this device':' from Keychain'))
+      forget.onclick=()=>updateKeys(expires?'forgetDevice':'forget',p)
       links.append(forget)
     }
     links.append(link)
@@ -414,17 +435,24 @@ function openKeys(){
   $('keyForm').querySelector('.actions').hidden=!local
   shown('temporaryKeys',local&&config.keychain)
   shown('clearKeys',local&&hasTemporary)
-  display('saveKeys',config.keychain?'Save to Keychain':hosted?'Use for 1 hour':'Use temporarily')
+  shown('deviceStorage',canRemember)
+  shown('forgetDevice',hasRemembered)
+  $('rememberKeys').checked=false
+  if(canRemember)display('rememberInfo',(hasTemporary?'Also saves temporary keys for '+pretty(temps)+'. ':'')+
+    'Anyone using this browser profile can use saved keys. Choose this only on a private device.')
+  display('saveKeys',saveButtonLabel())
   display('keyError','')
   const info=preview?'The preview does not accept keys.':!local?online?'Set keys in the private server environment.':'Use the private link printed in the v6 Terminal window.':config.locked?'Keychain could not be checked. Unlock your login keychain and refresh before creating a new key.':config.keychain?
     'Save once on this Mac to reuse keys after refresh and restart. Temporary keys last until an hour of inactivity or server shutdown.'+(hasTemporary?' To save all temporary keys, leave the fields blank and choose Save to Keychain.':''):
     'Temporary keys stay in this tab through refresh. They expire after an hour of inactivity or when you quit the server.'
-  const hostedInfo='Use your own keys. Studio’s Vercel server processes them and keeps an encrypted cookie for this tab for one hour. Refreshing keeps your session. Your providers may charge for use.'+(config.until?' Current keys expire at '+config.until+'.':'')
+  const hostedInfo='Studio processes keys on Vercel and saves them in encrypted browser cookies. By default, new entries last one hour in this tab. Provider charges may apply.'+
+    (config.until?' Temporary keys expire at '+config.until+'.':'')
   display('storageInfo',hosted?hostedInfo:config.codespace?'These keys go to this GitHub Codespace. Keep port 4173 private. Temporary keys survive a refresh in this tab and expire after an hour of inactivity or a server restart. Provider charges apply.':info)
   $('storageInfo').classList.toggle('warn',!!config.locked)
   $('keyDialog').showModal()
 }
 $('keyDialog').onclose=()=>$('fields').replaceChildren()
+if(hosted)$('keyForm').oninput=()=>display('saveKeys',saveButtonLabel())
 $('keys').onclick=$('addKeys').onclick=openKeys
 if(pages)document.getElementById('liveHelp').onclick=openKeys
 let editingKeys=false
@@ -436,13 +464,19 @@ async function updateKeys(storage,provider){
     if(v)changes[p]=v
   }
   const entered=Object.keys(changes).length>0
-  if(storage==='forget'||storage==='clear'){
+  if(storage==='forget'||storage==='forgetDevice'||storage==='clear'){
     if(entered){display('keyError','Save or clear the text you just entered first.');return}
+    if(storage==='forgetDevice'){
+      const which=provider==='all'?'all remembered keys':keys[provider][0]
+      if(!confirm('Forget '+which+' in this browser profile? Temporary keys and provider accounts stay unchanged.'))return
+    }
     if(storage==='forget'&&!confirm('Remove '+keys[provider][0]+' from Duplex Studio’s Keychain entries on this Mac? The provider key will remain active.'))return
     if(storage==='clear')for(const p in keys)changes[p]=''
   }else if(!entered){
     const temps=Object.keys(keys).filter(p=>config.temporary?.[p])
-    if(storage==='save'&&temps.length){
+    if(storage==='remember'){
+      if(!temps.length){display('keyError','Enter a key to remember. Saved keys keep their existing expiry.');return}
+    }else if(storage==='save'&&temps.length){
       if(!confirm('Save temporary keys for '+pretty(temps)+' in Keychain? This replaces any saved keys for those providers.'))return
       storage='promote'
     }else if(missing().length){display('keyError','Enter a key for '+pretty(missing())+'.');return}
@@ -455,14 +489,16 @@ async function updateKeys(storage,provider){
   display('keyError','')
   display('saveKeys',storage==='save'||storage==='promote'?'Saving…':'Updating…')
   try{
-    const updated=await api('keys',{...changes,storage:storage==='clear'?'temporary':storage,provider})
+    const updated=await api('keys',{...changes,storage:storage==='clear'?'temporary':storage,provider,
+      ...(storage==='remember'?{includeTemporary:true}:{})})
     // Confirm that the browser actually accepted or deleted the session cookie.
     config=hosted?await api('status'):updated
-    if(hosted&&Object.keys(changes).some(p=>config.present[p]!==updated.present[p])){
+    if(hosted&&Object.keys(keys).some(p=>config.temporary[p]!==updated.temporary[p]||
+        config.remembered?.[p]!==updated.remembered?.[p])){
       readiness()
       throw new Error('Could not update this session. Allow first-party cookies for Studio, then try again.')
     }
-    if('anam' in changes||provider==='anam'){
+    if('anam' in changes||provider==='anam'||provider==='all'){
       galleryLoaded=false
       facesByProvider.anam=facesByProvider.anam.slice(0,1)
       picks.anam=facesByProvider.anam[0]
@@ -474,17 +510,29 @@ async function updateKeys(storage,provider){
     online=true
     $('keyDialog').close()
     readiness()
-    notice(storage==='clear'?'Temporary keys cleared.':storage==='forget'?keys[provider][0]+' removed from Keychain.':storage==='temporary'?(hosted?'Keys set for one hour. You can refresh this tab.':'Temporary keys will survive refresh in this tab.'):'Saved in macOS Keychain. You can refresh or restart Duplex Studio.')
+    if(storage==='remember')notice('Keys remembered for 30 days in this browser. Manage them in API keys.')
+    else if(storage==='forgetDevice')notice(provider==='all'?'All remembered keys removed from this browser.':keys[provider][0]+' removed from this browser.')
+    else if(storage==='clear')notice('Temporary keys cleared.')
+    else if(storage==='forget')notice(keys[provider][0]+' removed from Keychain.')
+    else if(storage==='temporary')notice(hosted?'Keys set for one hour. You can refresh this tab.':'Temporary keys will survive refresh in this tab.')
+    else notice('Saved in macOS Keychain. You can refresh or restart Duplex Studio.')
   }catch(e){
     if($('keyDialog').open)display('keyError',e.message)
     else notice(e.message,true)
   }finally{
     editingKeys=false
     for(const control of controls)control.disabled=false
-    display('saveKeys',config.keychain?'Save to Keychain':hosted?'Use for 1 hour':'Use temporarily')
+    display('saveKeys',saveButtonLabel())
   }
 }
-$('keyForm').onsubmit=e=>{e.preventDefault();return updateKeys(config.keychain?'save':'temporary')}
+$('keyForm').onsubmit=e=>{
+  e.preventDefault()
+  return updateKeys(hosted&&$('rememberKeys').checked?'remember':config.keychain?'save':'temporary')
+}
+$('forgetDevice').onclick=()=>updateKeys('forgetDevice','all')
+if(hosted)document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&!editingKeys&&!current)refresh()
+})
 $('temporaryKeys').onclick=()=>updateKeys('temporary')
 $('clearKeys').onclick=()=>updateKeys('clear')
 function fillBrief(b){

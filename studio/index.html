@@ -188,9 +188,18 @@
  <p id="keyGuide"></p>
  <form id="keyForm" autocomplete="off">
   <p class="fine" id="storageInfo"></p>
-  <p>Use your own keys in live Studio. The Vercel server processes them and keeps an encrypted session for one hour.</p>
+  <p>Use your own keys in live Studio. Vercel processes your keys. Keep them for an hour in one tab or remember them for 30 days in this browser.</p>
   <p class="launchOptions"><a class="outlined primary" href="https://duplex-studio.vercel.app/" rel="noopener noreferrer" target="_blank">Open live Studio ↗</a> <a href="https://github.com/zwangab91/duplex-studio#developer-options" rel="noopener noreferrer" target="_blank">Developer setup</a></p><div id="fields"></div>
-  <button type="button" class="link" id="clearKeys" hidden>Clear temporary keys</button>
+  <div id="deviceStorage" hidden>
+   <label for="rememberKeys"><input type="checkbox" id="rememberKeys" autocomplete="off" aria-describedby="rememberInfo">
+    <span>Remember on this device</span><small>30 days</small>
+   </label>
+   <p id="rememberInfo"></p>
+  </div>
+  <div class="keyRemoval">
+   <button type="button" class="link" id="clearKeys" hidden>Clear temporary keys</button>
+   <button type="button" class="link" id="forgetDevice" hidden>Forget all saved keys</button>
+  </div>
   <div class="actions" hidden>
    <p class="warn" id="keyError" role="alert"></p>
    <button type="button" id="temporaryKeys">Use temporarily</button>

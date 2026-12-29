@@ -1,0 +1,15 @@
+# The live build needs only these paths. No desktop or account configuration.
+*
+!api/
+!api/**
+!src/
+!src/**
+!scripts/
+!scripts/vercel.mjs
+!package.json
+!vercel.json
+**/.env*
+**/*.key
+**/*.pem
+**/*.log
+.DS_Store

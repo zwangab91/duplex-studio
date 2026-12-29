@@ -2,9 +2,11 @@
 
 **Can seeing an AI partner change how well a conversation goes?** Duplex Studio is a browser-based test bench for that question. It connects a live voice model to a customizable talking face, lets the model see a camera and a shared screen, and includes controls for testing each part separately.
 
-**[Open Duplex Studio v6 in your browser](https://zwangab91.github.io/duplex-studio/studio/)** · [Start a private live session in GitHub Codespaces](https://codespaces.new/zwangab91/duplex-studio)
+**[Open Duplex Studio v6 for live calls](https://duplex-studio.vercel.app/)** · [Try the preview without keys](https://zwangab91.github.io/duplex-studio/studio/)
 
-The GitHub Pages preview opens on **Anam → Liv → Sync test**. Record a phrase, choose **Use this take** and play it back. Adjust the expression timing, try a custom portrait or switch to **Voice + face → Desk coworker** to open the practice dashboard. This preview displays the portrait and planned cues. Live speech and animated video need the server described below.
+Open the live app in a browser and bring your own provider keys. The default is **GPT-Live-1.2 + Anam** with an open conversation. No download, GitHub account or terminal is required. The hosted server processes the keys you submit. Your providers may charge for use.
+
+The GitHub Pages preview lets you record and replay a phrase, adjust expression cues and explore the practice dashboard for free. The portrait stays still. Record in the live app if you want to animate a take.
 
 **Try the research tools in your browser** · [Digital Human Economics](https://zwangab91.github.io/duplex-studio/Digital-Human-Economics.html) · [Duplex Decision Lab](https://zwangab91.github.io/duplex-studio/Duplex-Decision-Lab.html)
 
@@ -28,13 +30,21 @@ A separate **Sync test** replays the same speech through different renderers. Us
 
 ## Quick start
 
-### In a browser with live providers
+### Live in your browser
+
+1. Open [Duplex Studio v6](https://duplex-studio.vercel.app/) in a full browser tab. For the default **Voice + face** setup, open **API keys**, enter keys from [Anam](https://lab.anam.ai/api-keys) and [OpenAI](https://platform.openai.com/api-keys), and choose **Use for 1 hour**. **Voice only** needs only a voice provider key.
+2. Select **Start call**, allow your microphone and say hello. Camera and screen sharing are opt-in. Choose **End call** when finished. Setup, connected time and custom avatar creation can incur provider charges.
+3. The same tab can refresh for one hour after saving. Studio processes your keys on Vercel and stores the encrypted session in a secure HTTP-only browser cookie. Save your original keys in your own password manager for later visits. **API keys → Clear temporary keys** removes the session from this browser. The hosted app has no access to your Mac Keychain. Use the local version below if you prefer to keep long-lived provider credentials on your computer.
+
+### Developer options
+
+#### GitHub Codespaces
 
 1. [Create a GitHub Codespace](https://codespaces.new/zwangab91/duplex-studio) on `main`. This starts a copy of the server in your own GitHub environment. GitHub sign-in is required. [Codespaces compute and storage](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) and provider calls can incur charges.
 2. Studio should open in a browser tab. If it does not, go to **Ports**, check that **4173** is **Private** and choose **Open in Browser**. Use a full browser tab for microphone and screen access. If the server has stopped, run `node .devcontainer/studio.mjs` in the Codespace terminal.
 3. In that tab, select **API keys** and enter keys for your chosen providers. This server ignores environment credentials, including Codespaces secrets. It keeps the keys you enter in memory, scoped to the tab, until one hour of inactivity or a server restart. Keep the port private, clear the temporary keys when done and stop or delete the Codespace.
 
-### On your own computer
+#### On your own computer
 
 In a terminal with Git and Node.js 22.13 or newer, run the following. No npm dependencies are required.
 
@@ -46,7 +56,7 @@ npm start
 
 The checked-in worker lets a fresh clone start immediately. On macOS you can also double-click [Start-Duplex.command](Start-Duplex.command) in the **cloned folder**. Keep Terminal open. Use the new private launch link printed there if a tab does not open automatically. The default is loopback port 4173, with up to ten additional ports if occupied. Check the tab says **Duplex Studio · v6**. A bare address or an old bookmark may load a page without authorizing the session.
 
-### Your first call
+### Conversation settings
 
 1. Start with **Voice only** and a single voice provider, or use the default **GPT-Live-1.2 + Anam**. Use headphones. Open **API keys** for the required fields and dashboard links.
 2. On a trusted Mac, choose **Save to Keychain** once. v4–v6 share entries. Saved fields appear blank. For other systems, use **Use temporarily** or configure a private local `.env` from [.env.example](.env.example).
@@ -80,7 +90,7 @@ Only use original synthetic adults or consenting adults whose likeness you have 
 
 ~~~mermaid
 flowchart TD
-    UI["Browser controls"] --> Broker["Private Node server and bundled API"]
+    UI["Browser controls"] --> Broker["Vercel function or private Node server"]
     Broker -->|"Session setup and SDP"| Voice["OpenAI or Gemini"]
     Broker -->|"Scoped session setup"| Face["Anam, LemonSlice or Simli"]
     Mic["Microphone"] -->|"WebRTC"| Voice
@@ -96,7 +106,7 @@ flowchart TD
     Face -->|"Returned sound and video"| Play
 ~~~
 
-1. **Setup.** The browser requests sessions through the private server. It checks Host, Origin and the tab ID. The desktop launcher also requires a per-launch value. The server exchanges credentials for SDP answers, short-lived grants or session material. Live media generally flows between the browser and providers. See [API implementation](src/api.js).
+1. **Setup.** The browser requests sessions through the selected backend. The hosted function checks the production domain, request origin and tab ID. The desktop launcher also requires a per-launch value. The server exchanges credentials for SDP answers, short-lived grants or session material. Live media generally flows between the browser and providers. See [API implementation](src/api.js).
 2. **Speech.** In avatar mode, the raw model track stays muted. A worklet filters and resamples it to 16 kHz, mono, signed little-endian PCM. Forty-millisecond packets feed either a continuous stream or an utterance detector. Only the rendered return is audible.
 3. **Performance.** English and Chinese caption rules request expression changes. A separate optional local camera worker detects sustained smile movement, brow lifts and nods during listening gaps. These are motion cues. Their timing and visual effect need human review.
 4. **Vision.** For GPT calls a single reserved video sender carries either input directly. With both active, a 1600 × 800 canvas places the whole screen on the left and the camera on the right at up to 12 fps. This avoids covering content and reduces space for small text. Disable the camera when fine detail matters.
@@ -136,6 +146,21 @@ The [decision history](docs/session-history.md) tracks six iterations, from the 
 
 The [proposed pilot](docs/pilot.md) is a rehearsal for a paid-media agency preparing a difficult client review. The face has a job if a hesitant client makes the trainee pause and find a missing fact. Grade the trainee later with a new human partner. The dashboard in v6 tests a **coworker**. A **simulated client** needs a separate brief, controlled cues and independent scoring. The pilot includes a fictional case, a scoring rubric, cost assumptions and stopping rules.
 
+## Hosted deployment
+
+The live site serves a [static build](scripts/vercel.mjs) and a [Node.js function](api/studio.js). It supports the same provider choices as the local app. Hosted portraits are limited to 4 MB. Local uploads can be up to 5 MB. Only session setup, avatar management and some expression updates pass through the backend. The browser exchanges live media with the providers.
+
+To deploy your own copy, create a Vercel project from the repository root using [vercel.json](vercel.json). Enable system environment variables. Add a **Production** secret named `STUDIO_SESSION_SECRET` with a fresh 32-byte random value encoded as 64 hexadecimal characters. Use the canonical production URL from `VERCEL_PROJECT_PRODUCTION_URL`. Previews and other domains cannot create live sessions. The function ignores server-side provider keys. Keep provider credentials out of builds and logs.
+
+For an already linked project, use the following once to provision the secret and deploy.
+
+~~~sh
+node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))" | vercel env add STUDIO_SESSION_SECRET --environment production --sensitive --yes
+vercel deploy --prod
+~~~
+
+The server encrypts each session with AES-256-GCM and checks its expiry on every request. The cookie is bound to the production origin and tab identifier. A duplicated tab can inherit the identifier. Studio keeps no provider-key database. Clearing removes the browser copy. If you suspect exposure, revoke the key with its provider. Rotating the production secret and redeploying invalidates previous sessions.
+
 ## Development
 
 ~~~sh
@@ -143,6 +168,8 @@ npm run build
 npm run validate
 npm test
 npm run package:mac
+npm run build:vercel
+npm run build:pages
 ~~~
 
 The build requires Bash. It regenerates [worker/index.js](worker/index.js) from `src/` and recreates `dist/`. Commit the regenerated worker with source changes. The validator imports the deployment artifact and checks its fetch handler. The automated tests use synthetic audio, mock browser and provider objects and local files. They include five checks for the portable tools and internal documentation links. They do not establish live compatibility, perceptual parity or market demand. The packaging command recreates `dist/` with the standalone Mac launcher and a browser-check page. It does not sign or notarize the launcher.
@@ -165,6 +192,7 @@ node .agents/skills/duplex-evaluation/scripts/summarize.mjs /path/to/Duplex-runs
 
 ## Privacy and limits
 
+- The hosted app relies on each visitor’s own paid accounts. Only enter keys on a deployment you trust. The call timer is a convenience and cannot cap your provider invoice.
 - The desktop server assumes one trusted operator and binds to loopback. The [Codespaces adapter](.devcontainer/studio.mjs) accepts API requests only from the configured forwarded origin. Keep that port private. Neither server should be published as a shared service.
 - Sharing a camera sends frames to the selected GPT session even with local gesture processing off. Screen share requests no system audio. Muting the mic leaves video active. Start a fresh call to reset conversational context. Provider retention policies still apply.
 - The JSON export includes prompts, notes, face IDs and cue labels. Clips can repeat private content. Inspect files before sharing. Never commit real participant data, recordings, secrets, signed URLs or dashboard screenshots.

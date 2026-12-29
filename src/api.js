@@ -116,13 +116,13 @@ const listeningPrompts={
 }
 // Only a server-issued room in this tab can be directed. The browser
 // supplies a known cue, never a control URL, prompt or arbitrary session ID.
-const activeDirections=new Map()
-function pruneDirections(){
+const localDirections=new Map()
+function pruneDirections(activeDirections){
   for(const [k,v] of activeDirections)if(v.expires<=Date.now())activeDirections.delete(k)
 }
-async function lemonSession(path,body,key,tab){
+async function lemonSession(path,body,key,tab,activeDirections){
   key('lemon')
-  pruneDirections()
+  pruneDirections(activeDirections)
   if(path==='/api/lemon/cue'){
     const call=activeDirections.get(tab)
     requireThat(call&&call.room===body.room,'This session has no active expression control.',409)
@@ -214,6 +214,7 @@ async function anamSession(path,body,key){
 async function route(request,env,url) {
   const tab=request.headers.get('X-Studio-Tab')||''
   const vault=env.LOCAL_VAULT
+  const activeDirections=env.DIRECTIONS||localDirections
   const owner=request.headers.get('oai-authenticated-user-id')
   requireThat(vault || owner,'Open the private app as its owner.',403)
   requireThat(request.method==='POST' && request.headers.get('Origin')===url.origin && /^[a-f0-9-]{36}$/.test(tab),'Open this page in its original browser tab.',403)
@@ -269,7 +270,7 @@ async function route(request,env,url) {
   }
   const key=await providerKeys(path,env,vault,tab)
   if(['/api/anam','/api/anam/new','/api/anam/avatars'].includes(path))return anamSession(path,body,key)
-  if(['/api/lemon/room','/api/lemon/start','/api/lemon/cue'].includes(path))return lemonSession(path,body,key,tab)
+  if(['/api/lemon/room','/api/lemon/start','/api/lemon/cue'].includes(path))return lemonSession(path,body,key,tab,activeDirections)
   const simli = ()=>({'x-simli-api-key':key('simli')})
   if(path==='/api/faces/new') {
     const file=body.get('image'),name=String(body.get('name')||'').trim()

@@ -4,7 +4,13 @@
 
 Compare Simli, Anam and LemonSlice behind the same conversational voice. Choose GPT-Live-1.2 or Gemini Live Duplex 1 for a live call. Nuplex runs Mira through Nuance Labs’ own voice and face pipeline.
 
-## Open the app
+## Live in your browser
+
+[Open Duplex Studio v6](https://duplex-studio.vercel.app/). Select **API keys**, enter Anam and OpenAI keys for the default voice and face, and choose **Use for 1 hour**. The Vercel server processes your keys. An encrypted cookie lets you refresh the same tab. The session expires one hour after saving. First-party cookies and tab storage must be enabled. Provider charges may apply. Choose **Start call** and allow the microphone. Select **End call** and clear temporary keys when done.
+
+The hosted app accepts portraits up to 4 MB. The [GitHub Pages preview](https://zwangab91.github.io/duplex-studio/studio/) accepts no keys. Record a new take in the live app to animate it.
+
+## Run on your own computer
 
 1. Start with `npm start` from the cloned repository, or double-click **Start-Duplex.command** in that folder on macOS. Node.js 22.13 or newer is required. There are no npm packages to install.
 2. Keep the new Terminal window open and use the tab it opens, headed **Duplex Studio v6**. You can open the complete private link from that window in Chrome. If an older version is running, v6 tries the next free port. Use the new launcher whenever you restart. A bookmarked address may belong to an older session.
@@ -54,7 +60,7 @@ Use **Scorecard** to rate **Usefulness**, **Engagement** and **Trust** from 1 to
 - On Anam an immediate idle cue can carry into the next reply. LemonSlice CWM requests a smile, brow lift or listening nod where supported. LemonSlice flagship attempts temporary idle prompt changes if the session exposes control. Provider default and Simli skip extra camera reactions. The Scorecard shows requested cues and their call-relative times. It cannot certify that a gesture appeared on screen.
 - Only share content you have permission to share. Choose a single tab without sensitive data. Earlier frames can remain in the conversation. Camera or screen access is unavailable during Gemini, Nuplex, Mirror and Sync tests. With Chrome on macOS, check the browser's site permissions and macOS screen recording permissions if sharing is unavailable. A blocked camera or display does not require a new API key.
 
-## Reuse a key
+## Reuse a key on your Mac
 
 - Keys saved to macOS Keychain survive refresh, closing the browser and restarting the launcher on the same Mac account. The standalone and source builds use the same entries regardless of port or folder. The browser shows **Saved in Keychain** and keeps configured inputs empty. Leave these fields blank to retain the saved values.
 - Paste a new key only for the provider you are changing and choose **Save to Keychain**. The **Forget** button removes that provider's saved entry from this Mac. It leaves the provider's account and any temporary override unchanged.

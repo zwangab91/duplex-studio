@@ -29,3 +29,4 @@ recordings/
 exports/
 portraits/
 coverage/
+.vercel/

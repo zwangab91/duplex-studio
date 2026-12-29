@@ -14,13 +14,14 @@ const replace=(page,needle,what)=>{
   assert.equal(page.split(needle).length,2,'Check the Studio template at '+needle)
   return page.replace(needle,()=>what)
 }
-const docs='https://github.com/zwangab91/duplex-studio#quick-start'
-const connection=`<p>Sign in to GitHub and create a Codespace. Studio starts there automatically. Open port <strong>4173</strong> in a browser, keep it private and enter your own keys in that tab. GitHub usage limits and provider charges may apply.</p>
-  <p class="launchOptions"><a class="outlined primary" href="https://codespaces.new/zwangab91/duplex-studio" rel="noopener noreferrer" target="_blank">Open in GitHub Codespaces</a>
-  <a href="${docs}" rel="noopener noreferrer" target="_blank">Local setup</a></p>`
+const live='https://duplex-studio.vercel.app/'
+const docs='https://github.com/zwangab91/duplex-studio#developer-options'
+const launch=`<a class="outlined primary" href="${live}" rel="noopener noreferrer" target="_blank">Open live Studio ↗</a>`
+const connection=`<p>Use your own keys in live Studio. The Vercel server processes them and keeps an encrypted session for one hour.</p>
+  <p class="launchOptions">${launch} <a href="${docs}" rel="noopener noreferrer" target="_blank">Developer setup</a></p>`
 const banner=`<section class="webNote" aria-label="Browser preview">
-  <div><strong>Try Sync test</strong> Record a phrase and replay the expression cues. The portrait stays still until you connect a live renderer.</div>
-  <button class="outlined" id="liveHelp" type="button">Live calls</button>
+  <div><strong>Browser preview</strong> Rehearse a phrase here. For live calls and animation, open Studio with your own keys.</div>
+  <div class="launchOptions"><button id="liveHelp" type="button">How it works</button>${launch}</div>
 </section>`
 const csp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://mintcdn.com https://lab.anam.ai https://6ammc3n5zzf5ljnz.public.blob.vercel-storage.com; media-src blob:; connect-src 'none'; worker-src 'none'; form-action 'none'; base-uri 'none'"
 let home=read('src/index.html')

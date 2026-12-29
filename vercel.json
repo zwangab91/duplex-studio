@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build:vercel",
+  "installCommand": "",
+  "outputDirectory": "dist/vercel",
+  "functions": {"api/studio.js": {"maxDuration": 150}},
+  "headers": [
+    {"source": "/(.*)", "headers": [
+      {"key": "Referrer-Policy", "value": "no-referrer"},
+      {"key": "X-Content-Type-Options", "value": "nosniff"},
+      {"key": "X-Frame-Options", "value": "DENY"},
+      {"key": "Permissions-Policy", "value": "camera=(self), display-capture=(self), microphone=(self), geolocation=()"},
+      {"key": "Cache-Control", "value": "no-store"}
+    ]},
+    {"source": "/((?!gesture-worker\\.js$).*)", "headers": [
+      {"key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://esm.sh 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://mintcdn.com https://lab.anam.ai https://6ammc3n5zzf5ljnz.public.blob.vercel-storage.com; connect-src 'self' https://esm.sh https://*.nuancelabs.ai https://*.livekit.cloud https://api.anam.ai https://connect.anam.ai wss:; media-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'"}
+    ]},
+    {"source": "/gesture-worker.js", "headers": [
+      {"key": "Content-Security-Policy", "value": "default-src 'none'; script-src 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/; connect-src https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/ https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task; worker-src 'none'"}
+    ]}
+  ]
+}

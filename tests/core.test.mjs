@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
 import studio from '../worker/index.js'
 import {ramVault,makeAdapter,macKeychain} from '../server.mjs'
-import {Session,Captions,finishCommand} from '../src/transport.js'
+import {Session,Captions,finishCommand,nuanceConnectError,StudioRequestError} from '../src/transport.js'
 import {GestureFilter,LiveView,reserveView} from '../src/vision.js'
 import {composeViews,drawPair} from '../src/composite.js'
 import {GapMeter,matchDelay,median} from '../src/media.js'
@@ -264,6 +264,70 @@ test('Nuance uses the same brief and disables camera',async()=>{
     assert.equal(c[0].headers.get('authorization'),'Bearer test-nuance')
   })
 })
+test('Nuance brief check runs the same review and only returns acceptance and warning count',async()=>{
+  const response={token:'only-for-real-calls',warnings:['private warning'],other:'private'}
+  await simulate([response,response,{},Response.json({error:{code:'instructions_refused'}},{status:400})],async calls=>{
+    const result=await api('nuance',{prompt,checkBrief:true})
+    assert.deepEqual(result.body,{accepted:true,warnings:1})
+    assert.equal(calls.length,1)
+    assert.equal(calls[0].url,'https://api.nuancelabs.ai/session-tokens')
+    assert.equal((await api('nuance',{prompt})).body.token,response.token)
+    assert.deepEqual(calls[0].body,calls[1].body)
+    assert.equal((await api('nuance',{prompt,checkBrief:true})).code,502)
+    assert.match((await api('nuance',{prompt,checkBrief:true})).body.error,/instructions_refused/)
+  })
+})
+test('Nuance distinguishes token refusals and HTTP failures without returning any raw provider text',async()=>{
+  const secret='test-nuance-private'
+  const cases=[
+    [400,{error:{code:'instructions_refused',message:secret}},/instructions_refused.*English/],
+    [400,{code:'app_review_held'},/app_review_held.*reviewing/],
+    [401,{code:'api_key_revoked'},/api_key_revoked.*revoked/],
+    [403,{code:'legal_required'},/legal_required.*agreements/],
+    [422,{code:'interface_setup'},/interface_setup.*media/],
+    [429,{code:'credits_spent'},/credits_spent.*minute/],
+    [429,{code:'start_limit',retry_after_seconds:5},/start_limit.*Retry in 5 seconds/],
+    [403,{code:'__proto__',retry_after_seconds:secret},/denied access/],
+    [503,{code:secret,error:{code:secret}},/try again later/]
+  ]
+  const replies=cases.map(([status,data])=>Response.json({...data,detail:secret},{status}))
+  await simulate([...replies,new Response(secret,{status:401}),new Error(secret)],async calls=>{
+    for(const [status,,expected] of cases){
+      const r=await api('nuance',{prompt})
+      assert.equal(r.code,502)
+      assert.match(r.body.error,new RegExp('session token .*HTTP '+status))
+      assert.match(r.body.error,expected)
+      assert.doesNotMatch(JSON.stringify(r),/test-nuance|__proto__/)
+    }
+    const invalid=await api('nuance',{prompt})
+    assert.match(invalid.body.error,/HTTP 401.*nk_/)
+    assert.ok(!invalid.body.error.includes(secret))
+    const down=await api('nuance',{prompt})
+    assert.match(down.body.error,/could not reach Nuance/)
+    assert.ok(!down.body.error.includes(secret))
+    assert.equal(calls.length,cases.length+2)
+  })
+})
+test('Nuance key check distinguishes balance and call limits with just a read-only usage request',async()=>{
+  const usage=(available,active_sessions=0)=>({active_sessions,limits:{concurrent_sessions:1},
+    billing:{available,per_hour:6000000,spent_cents:12345},other:'private'})
+  await simulate([usage(200000),usage(199999),usage(99999),usage(300000,1),{},Response.json({code:'not_authenticated'},{status:401})],async calls=>{
+    assert.equal((await api('nuance/check',{limit:180})).code,400)
+    for(const issue of [null,'duration','credits','concurrency']){
+      const r=await api('nuance/check',{limit:120})
+      assert.deepEqual(r.body,{accepted:true,issue})
+    }
+    assert.equal((await api('nuance/check',{limit:60})).code,502)
+    assert.match((await api('nuance/check',{limit:60})).body.error,/key check .*401.*not_authenticated/)
+    assert.equal(calls.length,6)
+    for(const c of calls){
+      assert.equal(c.url,'https://api.nuancelabs.ai/usage')
+      assert.equal(c.method,'GET')
+      assert.equal(c.headers.get('authorization'),'Bearer test-nuance')
+      assert.equal(c.body,undefined)
+    }
+  })
+})
 test('failed provider requests never echo provider bodies, keys, or URLs',async()=>{
   await simulate([new Response('test-oa',{status:401}),new Error('test-oa')],async()=>{
     for(let i=0;i<2;i++){
@@ -481,6 +545,7 @@ test('Nuance SDK lifecycle uses native camera-off connection with the same promp
   const s=new Session({mode:'nuance',prompt,limit:120},d.hooks)
   t.after(()=>s.stop(true));await s.start()
   assert.equal(options.mediaDevices.cameraEnabled,false)
+  assert.equal(options.maxSessionSeconds,120)
   assert.deepEqual(d.calls,[{path:'nuance',payload:{prompt}}])
   assert.deepEqual(d.events,['live'])
   assert.equal(d.hooks.video.muted,true)
@@ -489,6 +554,62 @@ test('Nuance SDK lifecycle uses native camera-off connection with the same promp
   assert.ok(s.lab.sensors.mic&&s.lab.sensors.out)
   await s.stop()
   assert.ok(disconnected)
+})
+test('Nuance preserves the safe server diagnosis even when connect wraps the rejection',async t=>{
+  const d=devices(t)
+  const msg='Nuance session token (HTTP 400 · instructions_refused). Check the brief.'
+  d.hooks.api=async()=>{throw new StudioRequestError(msg)}
+  d.hooks.nuanceSDK={createNuanceConversation(o){
+    assert.equal(o.maxSessionSeconds,60)
+    return {onChange(){},onInterfaceEvent(){},disconnect(){},async connect(){
+      try{await o.token()}catch{throw new Error('private SDK response')}
+    }}
+  }}
+  const s=new Session({mode:'nuance',prompt,limit:60},d.hooks)
+  t.after(()=>s.stop(true))
+  await assert.rejects(s.start(),{message:msg})
+  assert.deepEqual(d.events,[])
+})
+test('Nuance maps typed SDK failures without exposing provider error messages',()=>{
+  class ApiError extends Error {}
+  class MediaAccessError extends Error {}
+  class JoinTimeoutError extends Error {}
+  class LegalRequiredError extends Error {}
+  const sdk={ApiError,MediaAccessError,JoinTimeoutError,LegalRequiredError}
+  for(const [e,expected] of [
+    [new MediaAccessError('private'),/microphone/],
+    [new JoinTimeoutError('private'),/WebRTC/],
+    [new LegalRequiredError('private'),/agreements/],
+    [Object.assign(new ApiError('private'),{status:401,code:'not_authenticated'}),/single-use session token/],
+    [Object.assign(new ApiError('private'),{status:429,code:'credits_spent'}),/credits_spent.*one minute/],
+    [Object.assign(new ApiError('private'),{status:429,code:'capacity_unavailable',retryAfterSeconds:4}),/Retry in 4 seconds/],
+    [Object.assign(new ApiError('private'),{status:503,code:'private',body:{detail:'private'}}),/HTTP 503/],
+    [new Error('private'),/network/]
+  ]){
+    const message=nuanceConnectError(sdk,e)
+    assert.match(message,expected)
+    assert.doesNotMatch(message,/private/)
+  }
+})
+test('Nuance ignores a token that arrives after cancellation',async t=>{
+  const d=devices(t)
+  let respond,started,joined=false
+  const waitForToken=new Promise(r=>started=r)
+  d.hooks.api=async()=>{started();return new Promise(r=>respond=r)}
+  d.hooks.nuanceSDK={createNuanceConversation(o){
+    assert.equal(o.maxSessionSeconds,150)
+    return {onChange(){},onInterfaceEvent(){},disconnect(){},async connect(){await o.token();joined=true}}
+  }}
+  const s=new Session({mode:'nuance',prompt,limit:150},d.hooks)
+  t.after(()=>s.stop(true))
+  const start=assert.rejects(s.start(),{name:'AbortError'})
+  await waitForToken
+  await s.stop(true)
+  respond({token:'discard'})
+  await start
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(joined,false)
+  assert.deepEqual(d.events,[])
 })
 test('cancelled Simli startup releases mic and does not open a model session',async t=>{
   const d=devices(t)

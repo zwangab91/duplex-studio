@@ -46,6 +46,54 @@ export class Captions {
   }
 }
 export const finishCommand=mode=>mode==='gemini'?{event_type:'interaction.complete'}:{type:'session.close'}
+// Only the Studio API adapter can supply a displayable server error. Never
+// expose arbitrary SDK messages, response bodies, tokens or signed URLs.
+export class StudioRequestError extends Error {}
+export function nuanceConnectError(sdk,error){
+  const is=name=>typeof sdk[name]==='function'&&error instanceof sdk[name]
+  const seconds=error?.retryAfterSeconds
+  const wait=Number.isSafeInteger(seconds)&&seconds>0&&seconds<=86400?' Retry in '+seconds+' seconds.':''
+  if(is('MediaAccessError'))return 'Nuance could not open your microphone. Allow microphone access and try Test mic.'
+  if(is('WebRTCUnavailableError'))return 'WebRTC is unavailable. Enable it or try a current Chrome or Safari window.'
+  if(is('JoinTimeoutError'))return 'Nuplex timed out joining the call. Check whether your network or VPN blocks WebRTC.'
+  if(is('ActiveSessionError'))return 'Nuance has reached its concurrent call limit. End another active call first.'
+  if(is('MaintenanceError'))return 'Nuance is under maintenance. Try again later.'
+  if(is('PolicyCurfewError'))return 'Nuance paused new calls for this user.'+wait
+  if(is('LegalRequiredError'))return 'Check agreements and verification on the Nuance account that created this key.'
+  if(is('ApiError')){
+    const tips={
+      not_authenticated:'The single-use session token expired or was rejected. Start a fresh call.',
+      api_key_revoked:'Nuance reports the key was revoked. Replace it in API keys.',
+      api_not_open:'Nuance has temporarily paused API access.',
+      legal_required:'Check agreements and verification in the Nuance dashboard.',
+      legal_blocked:'Nuance is unavailable in this region.',
+      organization_paused:'Nuance has paused calls for this organization.',
+      organization_suspended:'The Nuance organization is suspended. Contact Nuance support.',
+      policy_curfew:'Nuance paused new calls. Wait for the pause to end.',
+      credits_spent:'Nuance cannot reserve enough credit. Try one minute, end other calls or check Nuance Billing.',
+      concurrency_limit:'End another active Nuance conversation first.',
+      start_limit:'The hourly Nuance start limit has been reached.',
+      capacity_unavailable:'Nuance has no capacity for another call right now. Try again later.',
+      session_too_long:'Choose a shorter call limit.',
+      unknown_persona:'Nuance did not recognize Mira.',
+      persona_unavailable:'Nuance has retired this persona.',
+      persona_not_served:'Mira is temporarily unavailable.',
+      not_served:'Nuance cannot serve this configuration right now.',
+      prompt_too_long:'Shorten the conversation brief.',
+      instructions_refused:'Check your conversation brief. Nuplex supports English only.',
+      app_review_refused:'Nuance declined this conversation brief in review.',
+      app_review_held:'Nuance is still reviewing this conversation brief.',
+      busy:'Nuance is busy. Try again later.',
+      maintenance:'Nuance is under maintenance. Try again later.',
+      unavailable:'Nuance is temporarily unavailable.'
+    }
+    const status=Number.isInteger(error.status)&&error.status>=400&&error.status<600?error.status:null
+    const code=[error.code,error.body?.error?.code].find(c=>typeof c==='string'&&Object.hasOwn(tips,c))
+    const info=[status&&'HTTP '+status,code].filter(Boolean).join(' · ')
+    return 'Nuplex call setup'+(info?' ('+info+')':'')+'. '+(tips[code]||'Nuance could not start the conversation. Try again later.')+wait
+  }
+  return 'Nuplex could not join the call. Check your network and try again.'
+}
 export class Session {
   constructor(cfg,hooks){
     this.cfg=cfg
@@ -275,14 +323,25 @@ export class Session {
     catch{throw new Error('The Nuance SDK could not load. Check esm.sh access or try the public demo.')}
     this.check()
     const ready=deferred()
+    // connect() can wrap a rejected token callback in an unrelated SDK error.
+    let tokenFailure
     const conv=this.conv=sdk.createNuanceConversation({
       token:async()=>{
         this.check()
-        const r=await this.api('nuance',{prompt:this.cfg.prompt})
-        if(r.warnings)this.h.progress('Nuance returned a setup warning')
-        return r.token
+        tokenFailure=undefined
+        this.h.progress('Requesting a Nuance session')
+        try{
+          const r=await this.api('nuance',{prompt:this.cfg.prompt})
+          this.check()
+          this.h.progress(r.warnings?'Nuance returned a setup warning':'Joining Nuplex')
+          return r.token
+        }catch(e){
+          this.check()
+          tokenFailure=e instanceof StudioRequestError?e.message:'Studio could not get a Nuance session token. Try Check key.'
+          throw new Error('Nuance token unavailable.')
+        }
       },
-      mediaDevices:{cameraEnabled:false},maxSessionSeconds:180
+      mediaDevices:{cameraEnabled:false},maxSessionSeconds:this.cfg.limit
     })
     const attach=()=>{
       if(this.stopped)return
@@ -301,16 +360,18 @@ export class Session {
       if(this.stopped)return
       if(e.type==='tracks-changed'||e.type==='microphone-changed')attach()
       if(e.type==='avatar-preparing')this.h.progress('Preparing Mira')
+      if(e.type==='join-slow')this.h.progress('Still joining Nuplex')
+      if(e.type==='state-changed'&&conv.state==='queued')this.h.progress('Waiting for Nuance capacity')
       if(e.type==='avatar-presented'){attach();ready.ok()}
-      if(e.type==='session-ended')this.fail('The Nuance session ended.')
-      if(e.type==='media-failed')this.fail('Nuance could not open the microphone.')
+      if(e.type==='session-ended')this.fail(tokenFailure||'The Nuance session ended.')
+      if(e.type==='media-failed')this.fail('Nuance could not open your microphone. Allow microphone access and try Test mic.')
     })
     conv.onInterfaceEvent(e=>{if(!this.stopped)this.captions.ingest(e)})
     this.h.progress('Connecting to Nuplex')
     try {await this.wait(conv.connect());await this.wait(ready.promise)}
     catch(e){
       this.check()
-      throw new Error('Nuance could not connect. Check your API key, account agreements and microphone access.')
+      throw new Error(tokenFailure||nuanceConnectError(sdk,e))
     }
   }
   async mute(muted) {

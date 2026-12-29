@@ -164,7 +164,15 @@
       <div class="row settings"><label for="route">Video connection</label><div class="select"><select id="route"><option value="relay">Relay · default</option><option value="direct">Direct</option></select></div></div>
      </div>
     </div>
-    <div id="native" hidden><strong>Native Nuplex video</strong><p>Mira uses her own face and voice. The same conversation brief is sent to Nuance Labs. Only a Nuance key is needed.</p></div>
+    <div id="native" hidden>
+     <div class="row"><strong>Native Nuplex video</strong><button type="button" class="link" id="checkNuance" title="Check the key and usage limits without starting a call" hidden>Check key</button></div>
+     <p>Mira speaks English and uses her own face and voice. Use English for custom briefs. Only a Nuance key is needed.</p>
+     <p id="nuanceResult" role="status" hidden></p>
+     <div id="briefCheckRow" hidden>
+      <button type="button" class="outlined" id="checkNuanceBrief">Check brief</button>
+      <small>This sends the brief to Nuance for review and uses one token request. No call starts.</small>
+     </div>
+    </div>
     <div class="row settings" id="limitRow"><label for="limit">Call limit</label><div class="select"><select id="limit"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="150">2½ minutes</option></select></div></div>
    </fieldset>
    <div id="readyPanel"><span id="readyInfo"></span> <button class="link" id="addKeys">Set up keys</button></div>

@@ -140,6 +140,30 @@ function profile(){
   }
 }
 const thirtyDays=30*86400*1000
+test('Nuance checks and sessions use the same remembered key, including after rotation',async t=>{
+  const a=profile(),otherTab=randomUUID(),seen=[]
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    seen.push(new Headers(init.headers).get('authorization'))
+    if(url==='https://api.nuancelabs.ai/usage'){
+      assert.equal(init.method,'GET')
+      return Response.json({limits:{concurrent_sessions:1},active_sessions:0,private:'do not return'})
+    }
+    assert.equal(url,'https://api.nuancelabs.ai/session-tokens')
+    return Response.json({error:{code:'instructions_refused',message:'do not return'}},{status:400})
+  })
+  assert.equal((await a('nuance/check',{limit:120})).code,428)
+  await a('keys',{nuance:'before',storage:'remember'})
+  const check=await a('nuance/check',{limit:120},otherTab)
+  assert.deepEqual(check.body,{accepted:true,issue:null})
+  assert.deepEqual(check.cookies,[])
+  await a('keys',{nuance:'after',storage:'remember'})
+  const refused=await a('nuance',{prompt:'fixture'},otherTab)
+  assert.deepEqual(seen,['Bearer before','Bearer after'])
+  assert.match(refused.body.error,/instructions_refused/)
+  assert.doesNotMatch(refused.body.error,/do not return|Bearer/)
+  assert.deepEqual(refused.cookies,[])
+  assert.equal((await a('status')).body.present.nuance,true)
+})
 const fields=['openai','gemini','simli','nuance','anam','lemon','lkUrl','lkKey','lkSecret']
 test('opt-in remembers every field across tabs without exposing credentials or touching another profile',async t=>{
   const now=Date.now(),a=profile(),b=profile()

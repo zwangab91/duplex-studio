@@ -21,6 +21,52 @@ function needString(s, label) {
   requireThat(typeof s==='string' && s.length>0,label+' was missing in the provider response. Check the current API version.',502)
   return s
 }
+// Provider details can echo a prompt, bearer credential or signed URL. Only
+// recognized codes, a numeric status and a bounded retry interval can leave.
+const nuanceTips={
+  not_authenticated:'Nuance rejected the API key. Enter the full secret beginning with nk_ in API keys.',
+  api_key_required:'Use the full Nuance API key beginning with nk_.',
+  api_key_revoked:'Nuance says this key was revoked. Replace it in API keys.',
+  api_key_in_browser:'Nuance requires a server request. Reload the live Studio page.',
+  credential_not_allowed:'This credential lacks API access. Check your Nuance organization.',
+  legal_required:'Sign in to Nuance with the account that created this key. Check the developer agreements and account verification.',
+  legal_blocked:'Nuance is unavailable in this region.',
+  api_not_open:'Nuance has temporarily paused API access. Check the Nuance platform for updates.',
+  organization_paused:'Nuance paused new calls for this organization. Check the Nuance dashboard.',
+  organization_suspended:'This Nuance organization is suspended. Contact Nuance support.',
+  policy_curfew:'Nuance has paused new calls. Wait for the pause to end.',
+  instructions_refused:'Nuance declined the brief. Use English only and remove requests to name the underlying model or provider.',
+  app_review_refused:'Nuance declined the brief in review. Check the instructions against its acceptable use policy.',
+  app_review_held:'Nuance is reviewing the brief. Wait for review to finish before retrying.',
+  prompt_too_long:'Shorten the conversation brief in Edit brief.',
+  interface_setup:'Nuance rejected the media settings. Reload Studio and check for an integration update.',
+  unknown_interface:'Nuance did not accept this version of the live interface.',
+  unknown_persona:'Mira is unavailable to this Nuance account.',
+  reserved_persona:'Nuance has reserved this persona for its own app.',
+  persona_unavailable:'Nuance has retired this persona.',
+  credits_spent:'Nuance requires credit for at least one minute. End other calls or check Billing on the Nuance platform.',
+  start_limit:'The hourly Nuance start limit has been reached.',
+  concurrency_limit:'End another active Nuance conversation first.',
+  maintenance:'Nuance is under maintenance. Try again later.',
+  busy:'Nuance is busy. Try again later.',
+  unavailable:'Nuance is temporarily unavailable. Try again later.'
+}
+async function nuanceRejection(res,step){
+  const data=await res.json().catch(()=>null)
+  const code=[data?.code,data?.error?.code].find(c=>typeof c==='string'&&Object.hasOwn(nuanceTips,c))
+  const retry=data?.retry_after_seconds??data?.error?.retry_after_seconds
+  const wait=Number.isSafeInteger(retry)&&retry>0&&retry<=86400?' Retry in '+retry+' seconds.':''
+  const fallback={
+    400:'Nuance rejected the session settings. Check the brief and use English only.',
+    401:nuanceTips.not_authenticated,
+    402:'Check Billing on the Nuance platform.',
+    403:'Nuance denied access. Check organization access and account verification.',
+    422:'Nuance rejected the session settings. Check the brief and media configuration.',
+    429:'Check Nuance credits and hourly limits.'
+  }
+  const message=nuanceTips[code]||fallback[res.status]||'Nuance did not accept the request. Check the Nuance platform and try again later.'
+  return new PublicError('Nuance '+step+' (HTTP '+res.status+(code?' · '+code:'')+'). '+message+wait,502)
+}
 async function send(service, step, url, hdr={},data,timeout=29000) {
   const upload = data instanceof FormData
   let res
@@ -33,9 +79,11 @@ async function send(service, step, url, hdr={},data,timeout=29000) {
     })
   } catch(err) {
     const cause=err.name==='TimeoutError'?'timed out':'could not connect'
+    if(service==='Nuance')throw new PublicError('Studio '+(cause==='timed out'?'timed out contacting':'could not reach')+' Nuance for the '+step+'. Try again later.',502)
     throw new PublicError(service+' '+step+' '+cause+'. Check your connection.'+(upload?' Check the provider dashboard before retrying.':''),502)
   }
   if (!res.ok) {
+    if(service==='Nuance')throw await nuanceRejection(res,step)
     const tips = {400:'Check the model, prompt, voice or face settings.',401:'Check your API key.',402:'Check your account balance.',403:'Check model access, plan and account permissions.',404:'Check the model or face ID and your account access.',409:'End other sessions before retrying.',413:'Choose a smaller image.',422:'Check the image, voice or session options.',429:'Check quota or concurrent sessions and retry later.'}
     // An upstream error can contain the key, prompt or a signed URL.
     throw new PublicError(service+' '+step+' failed (HTTP '+res.status+'). '+(tips[res.status]||'Check the provider dashboard.'),502)
@@ -287,6 +335,22 @@ async function route(request,env,url) {
     return json(await status(env,vault,tab))
   }
   const key=await providerKeys(path,env,vault,tab)
+  if(path==='/api/nuance/check'){
+    // Read only. No conversation, token mint, brief, microphone or billing data
+    // in the response. Access here does not guarantee a particular prompt passes.
+    requireThat([60,120,150].includes(body.limit),'Select a supported call limit.')
+    const r=await send('Nuance','key check','https://api.nuancelabs.ai/usage',
+      {Authorization:'Bearer '+key('nuance')},undefined,12000)
+    requireThat(r?.limits&&typeof r.limits==='object'&&Number.isSafeInteger(r.active_sessions),
+      'Nuance returned unexpected usage data. Unable to verify the key.',502)
+    const {available,per_hour}=r.billing||{}
+    const canEstimate=Number.isSafeInteger(available)&&Number.isSafeInteger(per_hour)&&per_hour>0
+    let issue=null
+    if(Number.isSafeInteger(r.limits.concurrent_sessions)&&r.active_sessions>=r.limits.concurrent_sessions)issue='concurrency'
+    else if(canEstimate&&available*60<per_hour)issue='credits'
+    else if(canEstimate&&available*3600<body.limit*per_hour)issue='duration'
+    return json({accepted:true,issue})
+  }
   if(['/api/anam','/api/anam/new','/api/anam/avatars'].includes(path))return anamSession(path,body,key)
   if(['/api/lemon/room','/api/lemon/start','/api/lemon/cue'].includes(path))return lemonSession(path,body,key,tab,activeDirections)
   const simli = ()=>({'x-simli-api-key':key('simli')})
@@ -327,7 +391,11 @@ async function route(request,env,url) {
       personality:{persona_id:'mira',system_prompt:prompt},
       interface_setup:{video:{input:{camera:false}}}
     })
-    return json({token:needString(r.token,'Nuance token'),warnings:r.warnings?.length||0})
+    const token=needString(r?.token,'Nuance token')
+    const warnings=Array.isArray(r.warnings)?r.warnings.length:0
+    // Check the same request as a call, but discard the single-use token
+    // here. Only the normal call path receives a credential for the SDK.
+    return body.checkBrief===true?json({accepted:true,warnings}):json({token,warnings})
   }
   const {sdp,voice}=body
   requireThat(typeof sdp==='string' && sdp.startsWith('v=0') && sdp.length<90000,'WebRTC could not create an audio offer.')

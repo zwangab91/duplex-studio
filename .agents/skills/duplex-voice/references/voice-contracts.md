@@ -38,7 +38,11 @@ The `events` channel opening resolves readiness. `output.transcript.start` maps 
 
 ## Nuplex reference
 
-Browser `POST /api/nuance` supplies the brief. The server calls `POST https://api.nuancelabs.ai/session-tokens` with bearer auth, an end-user identifier, `personality.persona_id=mira`, `personality.system_prompt` and camera input disabled. Return the scoped token and warning count. Browser code loads `@nuancelabs/js-sdk@0.44.0` on demand. `createNuanceConversation` disables camera and sets a 180 s SDK limit. Attach SDK tracks on changes, mute the video element, use SDK audio separately, wait for `avatar-presented`, use native muting and disconnect on stop.
+Use **Check key** to separate credential failures from brief review, conversation setup and media errors. The `nuance/check` action reads `GET https://api.nuancelabs.ai/usage` with the active key and returns only acceptance and a possible limit warning. It never mints a token. On Vercel, send actions to `/api/studio` in `X-Studio-Action`. Locally, use `POST /api/nuance/check` and `POST /api/nuance`.
+
+For a live call, `nuance` supplies the brief. Built-in Nuplex presets request English only and custom instructions pass through unchanged. The server calls `POST https://api.nuancelabs.ai/session-tokens` with bearer auth, an end-user identifier, `personality.persona_id=mira`, `personality.system_prompt` and camera input disabled. Return the scoped token and warning count. **Check brief** sends the same request with a Studio-only `checkBrief: true` flag. It discards the token server-side and returns only acceptance and a warning count. On failure, map the status and recognized `code` or nested `error.code` to safe text. Preserve this diagnosis if the SDK wraps the callback error. Never echo upstream messages.
+
+Browser code loads `@nuancelabs/js-sdk@0.44.0` on demand. `createNuanceConversation` disables the camera and uses the selected 60, 120 or 150 second limit. Nuance can reserve credit for that entire duration. Attach SDK tracks on changes, mute the video element, use SDK audio separately, wait for `avatar-presented`, use native muting and disconnect on stop. Distinguish a call's single-use session token failure from a rejected provider key.
 
 The hosted Emma demo is a different, manual comparator. A difference between Mira and a GPT-driven Anam session cannot be assigned solely to the face.
 

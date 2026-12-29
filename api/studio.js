@@ -3,7 +3,7 @@
 import {createCipheriv,createDecipheriv,createHash,randomBytes} from 'node:crypto'
 import studio from '../src/api.js'
 
-const actions=new Set(['status','keys','openai','gemini','nuance','simli','faces/new','faces/status',
+const actions=new Set(['status','keys','openai','gemini','nuance','nuance/check','simli','faces/new','faces/status',
   'anam','anam/avatars','anam/new','lemon/room','lemon/start','lemon/cue'])
 const uploads=new Set(['faces/new','anam/new','lemon/start'])
 const fail=(status,error)=>Response.json({error},{status,headers:{'Cache-Control':'no-store'}})

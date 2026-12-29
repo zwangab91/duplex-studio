@@ -28,6 +28,8 @@ The prototype now supports three distinct experiments.
 
 A separate **Sync test** replays the same speech through different renderers. Use it when the issue is performance quality. The **Nuplex** path runs a complete native conversation with Mira. It changes several variables at once.
 
+For **Nuplex**, save a [Nuance Labs API key](https://platform.nuancelabs.ai/) and select **Check key**. This reads [usage](https://docs.nuancelabs.ai/reference/api/server/get-your-usage) without opening the microphone or starting a session. A valid key can still face a credit limit or a [brief refusal](https://docs.nuancelabs.ai/reference/errors). Use **Check brief** to test the instructions with one token request and no call. The built-in Nuplex briefs use English only. **Edit brief** shows the exact instructions.
+
 ## Quick start
 
 ### Live in your browser

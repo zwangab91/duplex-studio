@@ -53,10 +53,19 @@
    </div>
    <div class="stagebar">
     <span class="indicator" id="indicator"><i></i><span id="state" role="status">Preview</span></span>
-    <div class="right"><span id="clock">00:00</span><button id="full" title="Full screen" aria-label="Full screen"><svg><use href="#ic-screen"/></svg></button></div>
+    <div class="right">
+     <div class="clockStack"><span id="clock">00:00</span>
+      <span id="liveCost" title="Estimated GPT-Live duration only. Avatar, backend and tools are extra." hidden></span>
+     </div>
+     <button id="full" title="Full screen" aria-label="Full screen"><svg><use href="#ic-screen"/></svg></button>
+    </div>
    </div>
    <button id="unlock" class="pill" hidden>Enable playback</button>
    <div class="stagebottom">
+    <div id="countdown" hidden>
+     <span id="countdownWhy" role="status"></span><span id="countdownTime"></span>
+     <button id="stay" type="button" hidden>Stay connected</button>
+    </div>
     <div id="subtitle" hidden></div>
     <div class="idrow">
      <div><div id="person">Liv</div><span id="source">Anam · GPT-Live-1.2</span></div>
@@ -173,7 +182,13 @@
       <small>This sends the brief to Nuance for review and uses one token request. No call starts.</small>
      </div>
     </div>
-    <div class="row settings" id="limitRow"><label for="limit">Call limit</label><div class="select"><select id="limit"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="150">2½ minutes</option></select></div></div>
+    <div class="row settings" id="limitRow"><label for="limit">Call limit</label><div class="select"><select id="limit" aria-describedby="limitHint"><option value="120">2 minutes</option></select></div></div>
+    <div class="row settings" id="anamTimeRow" hidden><label for="anamTime">Anam video</label><div class="select"><select id="anamTime" aria-describedby="limitHint"></select></div></div>
+    <div id="limitHint" hidden>
+     <strong id="estimate"></strong>
+     <p id="extras"></p>
+     <p id="timePolicy"></p>
+    </div>
    </fieldset>
    <div id="readyPanel"><span id="readyInfo"></span> <button class="link" id="addKeys">Set up keys</button></div>
    <p class="fine" id="sharing"></p>

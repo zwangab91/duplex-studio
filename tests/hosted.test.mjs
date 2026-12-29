@@ -112,6 +112,26 @@ test('LemonSlice control survives a fresh invocation and remains bound to the se
   assert.equal((await post('lemon/cue',{room,tag:'curious'},replace.cookie.split(';')[0]+'; '+start.cookie)).code,409)
 })
 
+test('Long GPT calls keep LemonSlice controls until the selected duration plus startup allowance',async t=>{
+  let now=Date.now()
+  t.mock.method(Date,'now',()=>now)
+  const a=profile()
+  await a('keys',{storage:'remember',lemon:'sample',lkKey:'dev',lkSecret:'dev',lkUrl:'wss://demo.livekit.cloud'})
+  const room='duplex-'+randomUUID(),form=new FormData()
+  for(const [k,v] of Object.entries({room,face:'demo',faceMode:'match',limit:'1800'}))form.append(k,v)
+  t.mock.method(globalThis,'fetch',async url=>url.endsWith('/sessions')
+    ?Response.json({session_id:'private-id',websocket_address:'wss://example.invalid'})
+    :Response.json({success:true}))
+  const start=await a('lemon/start',form)
+  assert.equal(start.body.promptControl,true)
+  assert.match(start.cookies[0],/Max-Age=1860$/)
+  now+=1799*1000
+  assert.equal((await a('lemon/cue',{room,tag:'curious'})).code,200)
+  now+=62*1000
+  assert.equal((await a('lemon/cue',{room,tag:'curious'})).code,409)
+  form.set('limit','3600')
+  assert.equal((await a('lemon/start',form)).code,400)
+})
 test('Vercel output is an allowlist that excludes server, secrets, and other builds',t=>{
   const dir=mkdtempSync(join(tmpdir(),'duplex-hosted-'))
   t.after(()=>rmSync(dir,{recursive:true,force:true}))

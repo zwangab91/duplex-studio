@@ -71,11 +71,15 @@ export class AudioLab {
     this.work.port.onmessage=e=>emit(e.data)
     this.work.connect(this.sink)
   }
-  monitor(name,track,bridge=false) {
-    if(!track||this.sensors[name]?.track===track||this.ctx.state==='closed')return
+  unmonitor(name){
     const previous=this.sensors[name]
     previous?.source.disconnect()
     previous?.node.disconnect()
+    delete this.sensors[name]
+  }
+  monitor(name,track,bridge=false) {
+    if(!track||this.sensors[name]?.track===track||this.ctx.state==='closed')return
+    this.unmonitor(name)
     const source=this.ctx.createMediaStreamSource(new MediaStream([track]))
     const node=this.ctx.createAnalyser()
     node.fftSize=1024

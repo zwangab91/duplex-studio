@@ -16,6 +16,22 @@ Choose **Start call** and allow the microphone. Select **End call** when finishe
 
 The hosted app accepts portraits up to 4 MB. The [GitHub Pages preview](https://zwangab91.github.io/duplex-studio/studio/) accepts no keys. Record a new take in the live app to animate it.
 
+## Longer GPT-Live calls
+
+Select **GPT-Live-1.2** and choose **Call limit** before starting. Try 10 minutes first. The browser remembers the duration for each setup if site storage is available. It keeps **Voice only** separate from **Voice + face**. To return to the initial setting, choose **2 minutes**. Reload after changing a preference in another tab.
+
+| Goal | Settings |
+| --- | --- |
+| Talk without paying for an avatar | **Voice only**. Camera and screen input remain available. |
+| Talk for 10 minutes with a short face-to-face opening | **Anam**, **10 minutes**, **Anam video → First 3 minutes**. The existing GPT connection continues by voice when the video ends. |
+| See the face continuously | **Anam video → Whole call**. The session ends when either provider stops. Check [your plan](https://anam.ai/pricing) for the maximum duration. |
+
+Choosing a shorter Anam segment lets the microphone and any camera or screen share stay connected to OpenAI after Anam ends. This also applies if Anam loses its connection after the conversation is live. No avatar restarts automatically. Starting a call still requires the selected avatar to connect. If setup fails, use **Voice only** to skip the avatar. When a switch occurs mid-sentence, the difference in audio delay can cut off part of a word.
+
+The pre-call estimate shows [published GPT-Live rates](https://developers.openai.com/api/docs/pricing#live-session-duration) for a fully active call. During a call and in Scorecard, Studio estimates $0.05 per minute plus $0.02 for each minute with camera, screen or both. Combined input counts once. The estimate includes the standard 15-second initialization minimum and excludes backend, tools, avatar and transport. Provider clocks can differ. On paid Anam plans you can cap extra minutes in Account Settings. Free has 30 minutes per month and a 3-minute session limit. Starter and Explorer have 5- and 10-minute session limits.
+
+For calls over 2½ minutes the last 30 seconds count down. If neither side produces audible activity for 70 seconds, Studio gives a 20-second warning. Speak or select **Stay connected** to reset the quiet timer. The total limit stays fixed. Noise can keep the call awake and suspended tabs can delay a browser timer. Muting leaves the call active. Select **End call** when done and use provider-side spending controls where available.
+
 ## Run on your own computer
 
 1. Start with `npm start` from the cloned repository, or double-click **Start-Duplex.command** in that folder on macOS. Node.js 22.13 or newer is required. There are no npm packages to install.

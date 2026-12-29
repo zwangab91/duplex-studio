@@ -40,6 +40,14 @@ For **Nuplex**, save a [Nuance Labs API key](https://platform.nuancelabs.ai/) an
 
 Studio processes credentials on Vercel. Anyone with access to this browser profile can use its saved keys. Keep a separate copy in a password manager. The app cannot display them again or extend a provider's expiry date. A provider can revoke a key before the browser's 30 days are up. To keep credentials on your own computer, use the local version below.
 
+### Longer GPT-Live calls
+
+Choose **GPT-Live-1.2 → Call limit → 10 minutes**. Studio starts at two minutes and remembers your selection in this browser separately for each voice and avatar combination. Voice only and Anam offer up to 60 minutes, LemonSlice up to 30 and Simli up to 10. Your provider can stop sooner.
+
+With Anam, try **Anam video → First 3 minutes**. GPT keeps the same conversation, microphone and any shared views after the avatar disconnects. **Whole call** ends both together if Anam stops early. For continuous video, check the [Anam per-call limits and spending controls](https://anam.ai/pricing).
+
+Ten active minutes cost about $0.50 for GPT-Live audio or $0.70 with camera or screen input throughout at [standard rates](https://developers.openai.com/api/docs/pricing#live-session-duration). The timer estimates only GPT-Live duration. Avatar, tool and backend charges are separate. Calls longer than 2½ minutes stop after 90 quiet seconds and warn before disconnecting. See the [cost controls](docs/field-guide.md#longer-gpt-live-calls).
+
 ### Developer options
 
 #### GitHub Codespaces

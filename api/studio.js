@@ -124,7 +124,8 @@ async function handle(request){
     result.headers.append('Set-Cookie',cues.write(null))
   }else if(action==='lemon/room'||action==='lemon/start'){
     const call=directions.get(tab)
-    result.headers.append('Set-Cookie',cues.write(call?{call,sid}:null,240))
+    const seconds=call?Math.max(0,Math.ceil((call.expires-Date.now())/1000)):0
+    result.headers.append('Set-Cookie',cues.write(call?{call,sid}:null,seconds))
   }
   return result
 }

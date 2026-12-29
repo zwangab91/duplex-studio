@@ -1,6 +1,6 @@
 import {phraseTiming,phrasePlan,scenarios} from './expression.js'
 import {FACES} from './faces.js'
-import {Session,microphone,StudioRequestError} from './transport.js'
+import {Session,microphone,StudioRequestError,callOptions,liveEstimate} from './transport.js'
 import {returningClip,readPhrase,wavPreview,joinSpeech,frameProbe} from './review.js'
 
 const $=id=>document.getElementById(id)
@@ -198,7 +198,60 @@ function resetNuanceCheck(){
   shown('nuanceResult',false)
   shown('briefCheckRow',false)
 }
-$('limit').onchange=resetNuanceCheck
+// Only store allowlisted seconds. An inaccessible storage area still permits
+// a choice for this tab. Never change the displayed limit from another tab.
+const preferences=new Map()
+const routeLimits=()=>callOptions(state(),videoMode()?renderer:null)
+function preference(key,value){
+  if(value!==undefined){
+    preferences.set(key,value)
+    try{if(!preview)localStorage.setItem(key,String(value))}catch{}
+  }
+  if(!preferences.has(key)){
+    let saved
+    try{if(!preview)saved=localStorage.getItem(key)}catch{}
+    preferences.set(key,saved)
+  }
+  return preferences.get(key)
+}
+function minuteLabel(s){
+  return s===60?'1 minute':s===150?'2½ minutes':s/60+' minutes'
+}
+function updateLimits(){
+  const {key,choices,read}=routeLimits()
+  const limit=read(preference(key))
+  $('limit').replaceChildren(...choices.map(s=>new Option(minuteLabel(s),s)))
+  $('limit').value=String(limit)
+  if(!current&&$('clock').textContent.startsWith('00:00'))display('clock','00:00'+(limit>150?' / '+clock(limit):''))
+  const gpt=state()==='openai',anam=gpt&&videoMode()&&renderer==='anam'
+  const long=gpt&&limit>150
+  shown('anamTimeRow',long&&anam)
+  shown('limitHint',gpt)
+  if(!gpt)return
+  const partial=long&&anam?choices.filter(s=>s<limit&&s!==150):[]
+  const saved=Number(preference(key+'.avatar'))
+  const seconds=partial.includes(saved)?saved:0
+  $('anamTime').replaceChildren(new Option('Whole call',0),...partial.map(s=>new Option('First '+minuteLabel(s),s)))
+  $('anamTime').value=String(seconds)
+  display('estimate','GPT-Live ≈ '+liveEstimate(limit)+' audio · '+liveEstimate(limit,{camera:limit})+' with camera or screen')
+  const notes=['Full duration at standard rates. '+(videoMode()?rendererName()+', backend and tool fees are extra.':'Backend and tool fees are extra.')]
+  if(anam&&long)notes.push('Anam per call · Free 3 min, Starter 5, Explorer 10. Higher tiers allow longer calls.')
+  display('extras',notes.join(' '))
+  const policy=[]
+  if(anam&&long)policy.push(seconds?'After Anam stops, GPT voice and any sharing continue to the call limit.':'If Anam ends early, the call ends. Pick a shorter video to continue by voice.')
+  if(long)policy.push('Stops after 90 seconds of quiet.')
+  display('timePolicy',policy.join(' '))
+}
+$('limit').onchange=()=>{
+  const {key,read}=routeLimits()
+  preference(key,read($('limit').value))
+  resetNuanceCheck()
+  updateLimits()
+}
+$('anamTime').onchange=()=>{
+  preference(routeLimits().key+'.avatar',Number($('anamTime').value))
+  updateLimits()
+}
 $('checkNuance').onclick=()=>testNuance(false)
 $('checkNuanceBrief').onclick=()=>testNuance(true)
 async function testNuance(checkBrief){
@@ -281,7 +334,7 @@ function configureFace(){
   if(!current)showView()
 }
 function canReact(){
-  return state()==='openai'&&faceSetting()==='match'&&['anam','lemon'].includes(renderer)
+  return current?.voiceFrom==null&&state()==='openai'&&faceSetting()==='match'&&['anam','lemon'].includes(renderer)
 }
 function showView(status={}){
   const enabled=!preview&&state()==='openai'
@@ -361,6 +414,7 @@ function render(){
   shown('cues',!mirror&&!sync);shown('mirrorCue',mirror);shown('edit',!mirror&&!sync)
   shown('liveCue',!mirror&&!sync&&!audio&&brief.prompt===standard.prompt);
   shown('testCue',sync);shown('testTools',sync);shown('limitRow',!sync);shown('quality',videoMode()&&renderer==='simli')
+  if(!current)updateLimits()
   shown('takeRow',!!take);shown('cc',!mirror&&!sync);shown('mute',!sync)
   shown('transcript',!mirror&&!sync);shown('micLabel',!sync)
   display('taskTitle',sync?'Test the whole face':mirror?'Mirror test':$('briefPreset').value==='desk'?'Screen review':'Conversation test')
@@ -886,9 +940,21 @@ $('mute').onclick=async()=>{
   if(!s)return
   try{await s.mute(flag);if(s===current)micUI(flag)}catch{notice('Could not change the microphone state.',true)}
 }
+$('stay').onclick=()=>{
+  current?.timer?.stay()
+  current?.checkTime()
+}
+function countdown({idle,seconds}){
+  shown('countdown',!!seconds)
+  if(!seconds)return
+  shown('stay',!!idle)
+  const why=idle?'Quiet · ending in':'Call ends in'
+  if($('countdownWhy').textContent!==why)display('countdownWhy',why)
+  display('countdownTime',seconds+'s')
+}
 $('skip').onclick=()=>{current?.flush();notice('Cleared queued avatar speech. The incoming audio stream continues.')}
 $('unlock').onclick=()=>current?.unlock().catch(()=>notice('Allow audio playback for this page in your browser.',true))
-$('video').onplaying=()=>{if(current&&!ending)shown('video',true)}
+$('video').onplaying=()=>{if(current&&!ending&&current.voiceFrom==null)shown('video',true)}
 function frame(mic,out){
   $('micMeter').value=Math.min(1,Math.sqrt(mic*4))
   $('outMeter').value=Math.min(1,Math.sqrt(out*4))
@@ -1012,15 +1078,17 @@ function describe(){
     faceMode:faceSetting(),intensity:renderer==='anam'&&faceSetting()==='match'?$('intensity').value:null,
     plan:sync?take.plan.map(c=>({...c})):[],
     prompt:mirror||sync?'':selected.prompt,cues:mirror||sync?[]:selected.cues,
-    limit:sync?Math.ceil(take.pcm.length/32000)+4:Number($('limit').value)}
+    anamLimit:$('anamTimeRow').hidden?undefined:Number($('anamTime').value)||undefined,
+    limit:sync?Math.ceil(take.pcm.length/32000)+4:routeLimits().read($('limit').value)}
 }
 async function end(reason='',bad=false){
   if(!current||ending)return
   ending=true
   const s=current,ready=!!s.ready
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
-  const duration=ready?Math.round((performance.now()-startedAt)/1000):0
+  const duration=ready?Math.round(s.timer?.elapsed()??(performance.now()-startedAt)/1000):0
   clearInterval(tick)
+  shown('countdown',false);shown('liveCost',false)
   let r
   const recording=s.capture?.stop()
   s.monitor?.stop()
@@ -1097,8 +1165,17 @@ $('call').onclick=async()=>{
     },
     sentPCM:chunk=>{if(s.frames&&s.frames.length<250)s.frames.push(chunk)},
     progress:t=>{if(s===current&&!ending)setState(t,'busy')},
+    countdown:status=>{if(s===current&&!ending)countdown(status)},
+    voiceOnly:()=>{
+      if(s!==current||ending)return
+      for(const id of ['captureBox','skip','video','portrait'])shown(id,false)
+      $('ambient').style.backgroundImage=''
+      display('placeholder',NAMES.openai);display('fallbackCaption','Voice only')
+      display('person','Voice only');display('source',NAMES.openai)
+      notice('Anam video ended. Your GPT conversation continues on voice. Any active camera or screen share stays on.')
+    },
     unlock:show=>{if(s===current)shown('unlock',show)},
-    end:t=>{if(s===current)end(t,!['Test complete.','Time limit reached.','The Nuance session ended.','The voice session ended.'].includes(t))},
+    end:t=>{if(s===current)end(t,!['Test complete.','Time limit reached.','Call ended after 90 seconds of quiet.','The Nuance session ended.','The voice session ended.'].includes(t))},
     live:()=>{
       if(s!==current||ending)return
       startedAt=performance.now()
@@ -1110,8 +1187,13 @@ $('call').onclick=async()=>{
       showCapture(s)
       notice(s.sample?'Playing '+cfg.sourceName+' through '+cfg.rendererName+'. Your live mic is off.':s.mirror?'Use headphones. Speak to drive your Simli face.':s.view?'You’re live. You can share your camera and screen together.':'You’re live. Start with a question.')
       tick=setInterval(()=>{
-        const elapsed=Math.floor((performance.now()-startedAt)/1000)
-        display('clock',clock(elapsed));showStats(s.results())
+        const elapsed=Math.floor(s.timer?.elapsed()??(performance.now()-startedAt)/1000)
+        const stats=s.results()
+        display('clock',clock(elapsed)+(cfg.limit>150?' / '+clock(cfg.limit):''));showStats(stats)
+        if(cfg.mode==='openai'){
+          display('liveCost','GPT-Live ≈ '+liveEstimate(elapsed,stats.vision?.seconds))
+          shown('liveCost',true)
+        }
         updateVideo(s)
         if(elapsed>=cfg.limit)end(s.sample?'Test complete.':'Time limit reached.')
       },250)
@@ -1119,6 +1201,7 @@ $('call').onclick=async()=>{
   })
   try{await s.start()}catch(e){if(current===s&&!ending)await end(explain(e),true)}
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)current?.checkTime()})
 window.addEventListener('pagehide',()=>{
   current?.capture?.stop()
   current?.monitor?.stop()
@@ -1144,7 +1227,7 @@ function compareCoworkers(){
     const v=run.vision
     const view=v?.both?'Together':v?.camera&&v.screen?'Separate':v?.camera?'Camera':v?.screen?'Screen':'None'
     const line=el('tr')
-    for(const value of [view,run.voiceOnly?'Voice':run.rendererName||'Avatar',...ratings.map(k=>run.ratings[k]||'—'),run.verification||'Unchecked']){
+    for(const value of [view,run.voiceFrom!=null?'Anam → voice':run.voiceOnly?'Voice':run.rendererName||'Avatar',...ratings.map(k=>run.ratings[k]||'—'),run.verification||'Unchecked']){
       line.append(el('td',value))
     }
     table.append(line)
@@ -1167,6 +1250,8 @@ function openScores(){
     card.append(row)
     if(r.mode!=='emma'){
       const pieces=[clock(r.seconds),'Ready '+ms(r.startup)]
+      if(r.mode==='openai')pieces.push('GPT-Live ≈ '+liveEstimate(r.seconds,r.vision?.seconds)+' excluding avatar, backend and tools')
+      if(r.voiceFrom!=null)pieces.push('Voice only from '+clock(r.voiceFrom))
       if(!['mirror','sync'].includes(r.mode))pieces.push('Gap '+ms(r.gap)+' ('+r.samples+')')
       if(r.face&&r.mode!=='sync')pieces.push('Audio round trip '+ms(r.delay))
       if(r.take)pieces.push('Take '+r.take+' · '+r.sourceName)

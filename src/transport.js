@@ -94,6 +94,53 @@ export function nuanceConnectError(sdk,error){
   }
   return 'Nuplex could not join the call. Check your network and try again.'
 }
+// These are selectable Studio ceilings. A plan or a credit balance can end a
+// session sooner. Keep a voice-only choice separate from a paid avatar route.
+export function callOptions(mode,renderer){
+  const avatar=mode==='nuance'?null:renderer
+  const max=mode!=='openai'?150:avatar==='simli'?600:avatar==='lemon'?1800:3600
+  const choices=[60,120,150,180,300,600,900,1800,3600].filter(s=>s<=max)
+  const key='duplex.v6.seconds.'+mode+'.'+(avatar||'voice')
+  return {key,choices,read:value=>choices.find(s=>String(s)===String(value))??120}
+}
+
+// Published GPT-Live-1.2 duration rates. Camera + screen share one track.
+// Standard WebRTC initialization is credited against the first 15 s.
+// This excludes avatar, tools and backend usage.
+export function liveEstimate(seconds,video={}){
+  const shared=Math.min(seconds,(video.camera||0)+(video.screen||0)+(video.both||0))
+  return '$'+((5*Math.max(15,seconds)+2*shared)/6000).toFixed(2)
+}
+
+// Use both clocks. Throttled intervals must not add time to a call after sleep.
+// Activity can defer the quiet cutoff, never move the selected deadline.
+export class CallTimer {
+  constructor(seconds,monotonic=performance.now(),wall=Date.now()){
+    this.limit=seconds
+    this.start=monotonic
+    this.wall=wall
+    this.lastSound=0
+  }
+  elapsed(monotonic=performance.now(),wall=Date.now()){
+    return Math.max(monotonic-this.start,wall-this.wall,0)/1000
+  }
+  stay(elapsed=this.elapsed()){
+    if(elapsed<this.limit&&elapsed-this.lastSound<90)this.lastSound=elapsed
+  }
+  audio(mic,out,elapsed){
+    if(this.limit>150&&(mic>.022||out>.011))this.stay(elapsed)
+  }
+  check(elapsed=this.elapsed()){
+    const remaining=Math.ceil(this.limit-elapsed)
+    const quiet=this.limit>150?Math.ceil(90+this.lastSound-elapsed):Infinity
+    if(remaining<=0)return {end:'Time limit reached.'}
+    if(quiet<=0)return {end:'Call ended after 90 seconds of quiet.'}
+    if(quiet<remaining)return quiet<=20?{idle:true,seconds:quiet}:{}
+    if(remaining<=30)return {seconds:remaining}
+    return {}
+  }
+}
+
 export class Session {
   constructor(cfg,hooks){
     this.cfg=cfg
@@ -149,6 +196,7 @@ export class Session {
     this.watchdog=setTimeout(()=>this.fail('Startup timed out. Check provider access and network settings.'),this.renderer==='lemon'?85000:65000)
     this.ctx=new AudioContext({latencyHint:'interactive'})
     this.lab=new AudioLab(this.ctx,(mic,out)=>{
+      this.timer?.audio(mic,out)
       this.director.mic(mic)
       if(out>.008)this.director.lastPlayback=this.director.now()
       this.h.frame(mic,out)
@@ -193,7 +241,11 @@ export class Session {
     clearTimeout(this.watchdog)
     this.lab.start(this.mirror||this.sample,this.avatar&&!this.sample)
     this.ready=performance.now()
+    if(!this.sample)this.timer=new CallTimer(this.cfg.limit,this.ready)
     this.h.live()
+    if(this.cfg.limit>150&&!this.sample){
+      this.watchTime=setInterval(()=>this.checkTime(),250)
+    }
     if(this.sample){
       // Use the identical PCM on every run. Never resume a
       // microphone or open a voice-provider session for a replay.
@@ -209,6 +261,49 @@ export class Session {
     }
     this.budget=setTimeout(()=>this.fail(this.sample?'Test complete.':'Time limit reached.'),this.cfg.limit*1000)
   }
+  checkTime(){
+    if(this.stopped||!this.timer)return
+    const elapsed=this.timer.elapsed(),status=this.timer.check(elapsed)
+    if(status.end)return this.fail(status.end)
+    if(this.avatar&&this.cfg.anamLimit&&elapsed>=this.cfg.anamLimit&&!this.switchToVoice())
+      return this.fail('Anam time reached. The GPT audio track was unavailable.')
+    this.h.countdown?.(status)
+  }
+  // Only an explicit shorter Anam allocation enables continued microphone and
+  // GPT usage. Keep the original WebRTC connection, view and total deadline.
+  switchToVoice(){
+    const {mode,anamLimit,limit}=this.cfg
+    if(this.stopped||!this.avatar||!this.ready||mode!=='openai'||this.renderer!=='anam'||
+       !(anamLimit>=60&&anamLimit<limit)||this.timer.check().end)return false
+    const {pull,video,sound}=this.h
+    const track=pull.srcObject?.getAudioTracks().find(t=>t.readyState!=='ended')
+    if(!track)return false
+    this.avatar=false
+    this.started=false
+    this.voiceFrom=Math.round(this.timer.elapsed())
+    this.capture?.stop()
+    this.monitor?.stop()
+    this.director.enabled=false
+    this.director.setPort({})
+    this.view?.setGestures(false)
+    this.turns=null
+    this.lab.unmonitor('raw')
+    this.lab.monitor('out',track)
+    video.muted=true
+    video.pause()
+    video.srcObject=null
+    this.avatarAudio=this.avatarVideo=null
+    const release=this.releaseAvatar
+    this.releaseAvatar=null
+    release?.()
+    sound.srcObject=pull.srcObject
+    pull.pause()
+    pull.srcObject=null
+    sound.muted=false
+    this.play(sound)
+    this.h.voiceOnly?.()
+    return true
+  }
   async openRenderer(){
     if(this.renderer==='anam')return openAnam(this)
     if(this.renderer==='lemon')return openLemon(this)
@@ -217,7 +312,8 @@ export class Session {
     return this.simli()
   }
   async simli(){
-    const {token,ice}=await this.api('simli',{face:this.cfg.face,sample:this.sample,size:this.cfg.size||768})
+    const {token,ice}=await this.api('simli',{face:this.cfg.face,sample:this.sample,size:this.cfg.size||768,
+      ...(this.cfg.mode==='openai'&&{limit:this.cfg.limit})})
     this.check()
     const pc=this.peer(ice,'Simli')
     const ready=deferred(),opened=deferred(),paired=deferred()
@@ -399,13 +495,14 @@ export class Session {
   results(){
     return {startup:this.ready?Math.round(this.ready-this.first):null,...this.lab?.results(),skips:this.skips,
       cues:this.cfg.faceMode==='match'?this.director.report():undefined,
-      vision:this.view?.report()}
+      vision:this.view?.report(),voiceFrom:this.voiceFrom}
   }
   async stop(immediate=false) {
     if(this.stopped)return
     this.stopped=true
     this.view?.stop()
     clearTimeout(this.watchdog);clearTimeout(this.budget);clearTimeout(this.sampleTimer)
+    clearInterval(this.watchTime)
     clearTimeout(this.playoutTail);clearTimeout(this.pumpTimer)
     this.life.abort()
     const close=[]

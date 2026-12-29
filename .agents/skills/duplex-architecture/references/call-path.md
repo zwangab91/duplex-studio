@@ -27,7 +27,9 @@ There is no voice-model ensemble or fallback between vendors. The independent re
 
 ## Timing and ownership
 
-The default call limit is 120 seconds from readiness, configurable to 60 or 150. Startup watchdogs are 65 seconds or 85 for LemonSlice. API timeouts, idle timeouts, client limits and provider billing clocks are distinct. Browser timers are fallible when a tab is hidden.
+The default call limit is 120 seconds from readiness. The base choices are 60, 120 and 150. GPT-Live adds 180, 300 and 600, up to 1,800 with LemonSlice or 3,600 with voice alone or Anam. Validate saved seconds against the active route. Startup watchdogs are 65 seconds or 85 for LemonSlice. API timeouts, idle timeouts, client limits and provider billing clocks are distinct. Browser timers are fallible when a tab is hidden.
+
+For GPT calls over 150 seconds, check both wall time and monotonic time. Meter activity or Stay connected may postpone the 90-second quiet stop within the original deadline. On an explicitly shortened Anam segment, stop forwarding PCM, stop Anam, detach its playback, disable gesture tracking and play the existing model track once. Preserve the GPT peer, shared inputs, mute state and deadline. Mark the switch in Scorecard. Test both an early avatar close and the requested switch, plus the whole-call case that ends both.
 
 Record monotonic timestamps for operator action, permissions, renderer ready, model ready, first raw speech, first returned speech, first visible movement and last obsolete speech and motion. The current app records only some of those. Instrument missing events before claiming a decomposition. Never add overlapping durations as if they were sequential. Never retain raw audio or network traces by default.
 

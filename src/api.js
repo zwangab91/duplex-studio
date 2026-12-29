@@ -17,6 +17,10 @@ class PublicError extends Error {
   constructor(message,status=400) { super(message); this.status=status }
 }
 function requireThat(condition,message,status) { if (!condition) throw new PublicError(message,status) }
+function avatarLimit(value=180,max=3600){
+  requireThat([60,120,150,180,300,600,900,1800,3600].includes(value)&&value<=max,'Select a supported call limit.')
+  return value
+}
 function needString(s, label) {
   requireThat(typeof s==='string' && s.length>0,label+' was missing in the provider response. Check the current API version.',502)
   return s
@@ -193,6 +197,7 @@ async function lemonSession(path,body,key,tab,activeDirections){
     return json({url:endpoint,room,viewer:await roomTicket(key,room,false,body.direction===true&&['cwm-1','cwm-1-lite'].includes(body.model))})
   }
   const room=String(body.get('room'))
+  const seconds=avatarLimit(body.has('limit')?Number(body.get('limit')):undefined,1800)
   requireThat(/^duplex-[0-9a-f-]{36}$/.test(room),'Start a fresh room for this test.')
   const face=String(body.get('face')||'')
   let source
@@ -227,7 +232,7 @@ async function lemonSession(path,body,key,tab,activeDirections){
   const socket=needString(r.websocket_address,'LemonSlice socket')
   requireThat(/^wss:\/\/[^\s]+$/i.test(socket),'LemonSlice did not provide a secure audio connection.',502)
   if(match&&!cwm&&typeof r.session_id==='string'&&/^[A-Za-z0-9_:-]{3,150}$/.test(r.session_id)){
-    activeDirections.set(tab,{room,id:r.session_id,expires:Date.now()+240000})
+    activeDirections.set(tab,{room,id:r.session_id,expires:Date.now()+Math.max(240,seconds+60)*1000})
     return json({socket,promptControl:true})
   }
   return json({socket})
@@ -253,7 +258,7 @@ async function anamSession(path,body,key){
   }
   requireThat(typeof body.face==='string'&&anamId.test(body.face),'Enter an Anam avatar UUID or select Liv.')
   const personaConfig={avatarId:body.face,avatarModel:body.model==='cara-4'?'cara-4':'cara-4.1-express',
-    enableAudioPassthrough:true,maxSessionLengthSeconds:180}
+    enableAudioPassthrough:true,maxSessionLengthSeconds:avatarLimit(body.limit)}
   if(body.faceMode==='match')personaConfig.directorNotes={
     customStylePrompt:'A warm, attentive conversational partner. Let emphasis animate the eyes, eyebrows and cheeks together with small, purposeful head movements. Relax between thoughts. Smile only when it fits.',
     customIdlingStylePrompt:'Listening attentively, with relaxed lips, soft eye contact, natural blinking and an occasional small nod.',
@@ -374,9 +379,10 @@ async function route(request,env,url) {
     requireThat(body.size===undefined||[768,1024].includes(body.size),'Choose 768 or 1024 pixels.')
     const size=body.size||768
     const sample=body.sample===true
+    const seconds=sample?30:avatarLimit(body.limit,600)
     const [r,ice]=await Promise.all([
       send('Simli','session',SIMLI+'/compose/token',auth,{faceId:body.face,handleSilence:sample,
-        maxSessionLength:sample?30:180,maxIdleTime:sample?20:150,streaming_width:size,streaming_height:size}),
+        maxSessionLength:seconds,maxIdleTime:sample?20:Math.min(seconds,150),streaming_width:size,streaming_height:size}),
       send('Simli','ICE',SIMLI+'/compose/ice',auth,undefined,4000).catch(()=>null)
     ])
     const servers=Array.isArray(ice)?ice:ice?.iceServers

@@ -78,6 +78,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(348px,32vw,390px);al
 .stagebar,.stagebottom{position:absolute;left:0;right:0;padding:20px 22px}
 .stagebar{top:0;align-items:flex-start}
 .stagebottom{bottom:0}
+#countdown{position:relative;z-index:4;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;margin:0 auto 12px;width:fit-content;max-width:100%;background:#162935f5;border:1px solid #ffffff42;border-radius:14px;padding:8px 12px;font-size:14px;font-weight:550}
+#countdownTime{color:#ffdf95;font-variant-numeric:tabular-nums}
+#stay{background:var(--mint);color:#153833;padding:6px 10px;margin-left:4px;font-size:13px}
+#stay:hover{background:#a2f4df}
 .indicator,.right,.circle,#full{background:#10202cb8;border:1px solid #ffffff24;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .indicator,.right{padding:6px 12px;display:flex;align-items:center;min-height:34px;border-radius:28px;gap:8px;font-size:13px;font-weight:550}
 .indicator i{background:#d3e0e6}
@@ -136,6 +140,16 @@ small,.fine,.models small{font-size:13px;font-weight:400;color:#627381;line-heig
 .modes button{flex:auto;font-size:13px;border-radius:8px;padding:6px;white-space:nowrap;color:#546470}
 .modes [aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #1e364d1c}
 .settings{padding:14px 0}
+#anamTimeRow{padding-top:0}
+#limitHint{color:var(--text);font-size:13px;line-height:1.45;margin:0 0 13px}
+#limitHint strong{color:var(--ink);font-weight:580}
+#limitHint p:not(:empty){margin-top:5px}
+.clockStack{display:grid;text-align:right;line-height:1.35;padding:1px 0}
+#liveCost{color:var(--mint);font-size:11px}
+@media(max-width:399px){
+  #clock{font-size:11px}
+  #countdown{font-size:12px;padding:6px}
+}
 label,.settings{font-size:14px;font-weight:540}
 .select{position:relative}
 .select:after{content:"";width:6px;height:6px;position:absolute;right:12px;top:12px;border-right:1.5px solid #53616c;border-bottom:1.5px solid #53616c;transform:rotate(45deg);pointer-events:none}

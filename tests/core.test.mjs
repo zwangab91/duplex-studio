@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import vm from 'node:vm'
 import studio from '../worker/index.js'
 import {ramVault,makeAdapter,macKeychain} from '../server.mjs'
-import {Session,Captions,finishCommand,nuanceConnectError,StudioRequestError} from '../src/transport.js'
+import {Session,Captions,finishCommand,nuanceConnectError,StudioRequestError,callOptions,liveEstimate,CallTimer} from '../src/transport.js'
 import {GestureFilter,LiveView,reserveView} from '../src/vision.js'
 import {composeViews,drawPair} from '../src/composite.js'
 import {GapMeter,matchDelay,median} from '../src/media.js'
@@ -631,6 +631,65 @@ import {returningClip,toPCM,wavPreview,frameProbe,joinSpeech} from '../src/revie
 const liv='071b0286-4cce-4808-bee2-e642f1062de3'
 const extras={...env,ANAM_API_KEY:'test-anam',LEMONSLICE_API_KEY:'test-lemon',LIVEKIT_URL:'wss://lab-room.livekit.cloud/',LIVEKIT_API_KEY:'test-pub',LIVEKIT_API_SECRET:'test-secret-no-browser'}
 const callExtra=(path,data={})=>api(path,data,{env:extras})
+test('GPT choices are route-specific, reject bad stored values and leave other models at their existing limits',()=>{
+  const full=callOptions('openai','anam'),voice=callOptions('openai',null)
+  assert.notEqual(full.key,voice.key)
+  for(const value of [null,undefined,'','-1',0,'30','600.0','3601','Infinity'])assert.equal(full.read(value),120)
+  assert.deepEqual(full.choices,[60,120,150,180,300,600,900,1800,3600])
+  assert.equal(full.read('600'),600)
+  assert.equal(voice.read('3600'),3600)
+  assert.equal(callOptions('openai','simli').choices.at(-1),600)
+  assert.equal(callOptions('openai','lemon').choices.at(-1),1800)
+  for(const other of ['nuance','gemini','mirror']){
+    const route=callOptions(other,'anam')
+    assert.notEqual(route.key,full.key)
+    assert.deepEqual(route.choices,[60,120,150])
+  }
+})
+test('GPT duration estimate counts combined camera and screen time just once',()=>{
+  assert.equal(liveEstimate(2),'$0.01')
+  assert.equal(liveEstimate(600),'$0.50')
+  assert.equal(liveEstimate(600,{both:600}),'$0.70')
+  assert.equal(liveEstimate(600,{screen:60,camera:120,both:120}),'$0.60')
+  assert.equal(liveEstimate(600,{both:602}),'$0.70')
+})
+test('Long calls warn for quiet or the final deadline. Audio and stay cannot revive an expired call',()=>{
+  const timer=new CallTimer(300,1000,10000)
+  assert.equal(timer.elapsed(3000,80000),70)
+  assert.equal(timer.elapsed(3000,9000),2)
+  assert.deepEqual(timer.check(69),{})
+  assert.deepEqual(timer.check(70),{idle:true,seconds:20})
+  timer.audio(.03,0,71)
+  assert.deepEqual(timer.check(90),{})
+  timer.audio(0,.02,150)
+  assert.deepEqual(timer.check(223),{idle:true,seconds:17})
+  timer.stay(225)
+  assert.deepEqual(timer.check(270),{seconds:30})
+  timer.stay(299)
+  assert.equal(timer.check(300).end,'Time limit reached.')
+  const idle=new CallTimer(600)
+  idle.audio(.001,.002,60)
+  idle.audio(.1,0,90)
+  idle.stay(91)
+  assert.match(idle.check(92).end,/90 seconds of quiet/)
+  assert.deepEqual(new CallTimer(150).check(95),{})
+})
+test('Avatar providers receive only bounded, allowlisted durations before paid setup',async()=>{
+  await simulate([{sessionToken:'once'},{sessionToken:'two'},{session_token:'three'},[]],async calls=>{
+    for(const limit of ['600',null,0,-60,601,100000]){
+      assert.equal((await callExtra('anam',{face:liv,limit})).code,400)
+    }
+    assert.equal((await api('simli',{face:FACES[0].id,limit:900})).code,400)
+    assert.equal(calls.length,0)
+    for(const limit of [60,3600]){
+      assert.equal((await callExtra('anam',{face:liv,limit})).code,200)
+      assert.equal(calls.at(-1).body.personaConfig.maxSessionLengthSeconds,limit)
+    }
+    assert.equal((await api('simli',{face:FACES[0].id,limit:600})).code,200)
+    assert.equal(calls[2].body.maxSessionLength,600)
+    assert.equal(calls[2].body.maxIdleTime,150)
+  })
+})
 test('Anam exchanges only an external audio token and uploads a consented portrait',async()=>{
   await simulate([{sessionToken:'once',private:'no'},{id:liv},{data:[{id:liv,displayName:'Liv',imageUrl:'https://lab.anam.ai/x',videoUrl:'private'}]}],async calls=>{
     assert.equal((await callExtra('anam',{face:'wrong'})).code,400)
@@ -758,6 +817,7 @@ function mockAvatar(d,renderer){
   d.hooks.video.id='video'
   if(renderer==='anam'){
     const listeners={}
+    d.disconnectAnam=()=>listeners.end()
     d.hooks.anamSDK={AnamEvent:{SESSION_READY:'ready',CONNECTION_CLOSED:'end',AUDIO_STREAM_STARTED:'a',VIDEO_STREAM_STARTED:'v'},createClient:(token,flags)=>{
       assert.equal(token,'once')
       assert.equal(flags.disableInputAudio,true)
@@ -809,6 +869,77 @@ function mockAvatar(d,renderer){
   }
   return {sent,events,commands}
 }
+for(const early of [false,true]){
+  test('Anam → GPT voice uses the same session and deadline · '+(early?'early close':'video time reached'),async t=>{
+    const d=devices(t),out=mockAvatar(d,'anam')
+    d.hooks.voiceOnly=()=>d.events.push('voice')
+    const s=new Session({mode:'openai',renderer:'anam',face:liv,limit:600,anamLimit:180,prompt,gestures:true},d.hooks)
+    t.after(()=>s.stop(true))
+    await s.start()
+    const mic=s.mic.getAudioTracks()[0],model=s.h.pull.srcObject,peer=s.peers[0],timer=s.timer
+    assert.equal(d.calls[0].payload.limit,180)
+    assert.deepEqual(d.calls.map(c=>c.path),['anam','openai'])
+    const screen=d.makeTrack('video','screen')
+    navigator.mediaDevices.getDisplayMedia=async()=>new MediaStream([screen])
+    await s.view.start('screen')
+    assert.equal(s.view.source,'screen')
+    let now=early?148:179
+    timer.elapsed=()=>now
+    timer.audio(.03,0,80);timer.audio(0,.02,145)
+    s.checkTime()
+    assert.equal(s.avatar,true)
+    if(early)d.disconnectAnam()
+    else{now=180;s.checkTime()}
+    assert.equal(s.avatar,false)
+    assert.equal(s.results().voiceFrom,now)
+    assert.equal(s.h.sound.srcObject,model)
+    assert.equal(s.h.sound.muted,false)
+    assert.equal(s.h.video.srcObject,null)
+    assert.equal(s.h.pull.srcObject,null)
+    assert.equal(s.lab.sensors.out.track.source,'model')
+    assert.equal(s.lab.sensors.raw,undefined)
+    assert.equal(s.view.sender.track,screen)
+    assert.equal(s.view.trackSignals,false)
+    assert.ok(!mic.stopped&&!screen.stopped)
+    assert.equal(s.peers[0],peer)
+    assert.equal(s.timer,timer)
+    d.disconnectAnam()
+    d.nodes[0].port.onmessage({data:new Int16Array(640).fill(1700).buffer})
+    assert.equal(out.sent.length,0)
+    assert.deepEqual(out.events,['stop'])
+    assert.deepEqual(d.events,['live','voice'])
+    assert.equal(d.calls.length,2)
+    now=600;s.checkTime()
+    assert.equal(d.events.at(-1),'Time limit reached.')
+    await s.stop(true)
+    assert.deepEqual(out.events,['stop'])
+    assert.ok(mic.stopped&&screen.stopped&&peer.closed)
+  })
+}
+test('Choosing the whole call never silently keeps GPT active after Anam ends',async t=>{
+  const d=devices(t)
+  mockAvatar(d,'anam')
+  const s=new Session({mode:'openai',renderer:'anam',face:liv,limit:600,prompt},d.hooks)
+  t.after(()=>s.stop(true));await s.start()
+  assert.equal(d.calls[0].payload.limit,600)
+  d.disconnectAnam()
+  assert.match(d.events.at(-1),/Anam disconnected/)
+  assert.equal(s.voiceFrom,undefined)
+})
+test('Quiet GPT call releases Anam, mic and voice without starting another session',async t=>{
+  const d=devices(t),out=mockAvatar(d,'anam'),warnings=[]
+  const s=new Session({mode:'openai',renderer:'anam',face:liv,limit:600,prompt},d.hooks)
+  d.hooks.end=msg=>{d.events.push(msg);s.stop(true)}
+  d.hooks.countdown=status=>warnings.push(status)
+  t.after(()=>s.stop(true));await s.start()
+  s.timer.elapsed=()=>70;s.checkTime()
+  assert.deepEqual(warnings.at(-1),{idle:true,seconds:20})
+  s.timer.elapsed=()=>91;s.checkTime()
+  assert.match(d.events.at(-1),/90 seconds of quiet/)
+  assert.ok(s.stopped&&s.peers[0].closed&&s.mic.getAudioTracks()[0].stopped)
+  assert.deepEqual(out.events,['stop'])
+  assert.equal(d.calls.length,2)
+})
 for(const renderer of ['anam','lemon']){
   for(const mode of ['openai','gemini','mirror']){
     test('browser session · '+mode+' → '+renderer+' · receives only avatar tracks, interrupts, stops',async t=>{

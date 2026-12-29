@@ -313,6 +313,12 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 }
 #fields .row label {overflow-wrap:anywhere}
 #native {margin-bottom:12px}
+#native .row {flex-wrap:wrap}
+#native #nuanceResult {background:#edf9f5;color:#11574c;border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere}
+#native #nuanceResult.warn {background:#fff1e7;color:#963c12}
+#briefCheckRow {display:flex;align-items:center;gap:10px}
+#checkNuanceBrief {flex:none}
+#briefCheckRow small {font-size:12px}
 #renderBox {margin-bottom:12px}
 #faceResult {overflow-wrap:anywhere}
 

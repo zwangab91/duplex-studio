@@ -1,6 +1,6 @@
 import {phraseTiming,phrasePlan,scenarios} from './expression.js'
 import {FACES} from './faces.js'
-import {Session,microphone} from './transport.js'
+import {Session,microphone,StudioRequestError} from './transport.js'
 import {returningClip,readPhrase,wavPreview,joinSpeech,frameProbe} from './review.js'
 
 const $=id=>document.getElementById(id)
@@ -67,7 +67,24 @@ const briefs={
     cues:['“I found something on the beach. What is your story?”','Show an everyday object. Ask Rowan to weave it into the scene.','Interrupt to change the ending. Does Rowan follow your lead?']},
   shop:standard
 }
+// Nuance reviews instructions before minting a session token. Its personas
+// speak English only. The other voice models keep their multilingual defaults.
+const miraRules='Wait for the person to speak. Reply in English only, in one or two conversational sentences. Give them time to finish and let them interrupt. You can hear the caller but cannot see them or their screen. You cannot take actions outside this conversation.'
+const miraBriefs={
+  open:{prompt:'You are Mira, a friendly AI conversation partner. Let the caller choose the topic and change subjects. Ask a short follow-up question when helpful. '+miraRules,
+    cues:[briefs.open.cues[0],'Interrupt with a different question. Does Mira follow the new topic?', 'Return to your story. Does Mira remember where you left off?']},
+  desk:{prompt:'You are an AI coworker. Help the caller review a task they describe aloud. Ask for missing details, separate facts from assumptions and suggest one next step at a time. '+miraRules,
+    cues:['Describe a decision and two options aloud.','Change one constraint. Does Mira update her recommendation?','Ask which assumption matters most.']},
+  character:{prompt:'You play Rowan, a fictional AI keeper of a lighthouse that archives lost sounds. Stay curious, warm and gently wry. Invite the caller to invent a story with you. Be candid that you are playing a character. '+miraRules,
+    cues:[briefs.character.cues[0],'Describe a sound and ask Rowan to weave it into the scene.',briefs.character.cues[2]]},
+  shop:{prompt:standard.prompt+' Reply in English only.',cues:standard.cues}
+}
 let brief={...briefs.open,openai:'',gemini:''},mode='openai',mix=pages?'sync':'video',face=FACES[0],expanded=false
+function activeBrief(){
+  const preset=$('briefPreset').value
+  // Custom instructions are sent exactly as edited, even when switching modes.
+  return mode==='nuance'&&Object.hasOwn(miraBriefs,preset)?{...brief,...miraBriefs[preset]}:brief
+}
 let renderer='anam'
 const facesByProvider={
   simli:FACES,
@@ -118,11 +135,11 @@ async function api(path,body={},signal) {
     })
   }catch(e){
     if(e.name==='AbortError')throw e
-    throw new Error('The Studio server is unavailable. Check that it is running and reload this page.')
+    throw new StudioRequestError('The Studio server is unavailable. Check that it is running and reload this page.')
   }
   if(hosted&&res.status===413&&multi)throw new Error('Choose a portrait under 4 MB for hosted Studio.')
   const data=await res.json().catch(()=>({error:'Unexpected response from the server.'}))
-  if(!res.ok||data.error)throw new Error(data.error||'Could not complete the request.')
+  if(!res.ok||data.error)throw new StudioRequestError(data.error||'Could not complete the request.')
   if(hosted&&path==='status'){
     clearTimeout(expiryTimer)
     const remaining=Object.values(data.remembered||{}).map(at=>at-Date.now())
@@ -146,6 +163,8 @@ function readiness(){
   }
   const absent=missing()
   const ok=online&&!absent.length
+  if(mode==='nuance'&&!ok)resetNuanceCheck()
+  shown('checkNuance',mode==='nuance'&&ok&&!preview)
   $('readyPanel').classList.toggle('good',ok)
   $('keyDot').classList.toggle('good',ok)
   const usingKeychain=needed().every(p=>config.saved?.[p]&&!config.temporary?.[p])
@@ -153,6 +172,8 @@ function readiness(){
   if(usingKeychain)ready='Ready · Keys saved in Keychain.'
   else if(hosted&&needed().every(p=>config.remembered?.[p]&&!config.temporary[p]))ready='Ready · Keys remembered in this browser.'
   else if(config.until)ready='Temporary keys until '+config.until+' in this tab.'
+  if(mode==='nuance'&&ok)ready=config.temporary?.nuance?'Temporary Nuance key set for this tab.':
+    config.remembered?.nuance?'Nuance key saved in this browser.':'Nuance key configured.'
   display('readyInfo',preview?'Preview only. Start the Mac launcher to connect.':!online?'Waiting for the server.':ok?ready:config.locked?'Check Keychain access.':'Missing '+pretty(absent)+'.')
   shown('addKeys',!ok)
   display('addKeys',preview?'How to start':'Set up keys')
@@ -167,6 +188,50 @@ async function refresh(){
   try{config=await api('status');online=true}
   catch(e){online=false;notice(e.message,true)}
   readiness()
+}
+let checkingNuance
+function resetNuanceCheck(){
+  checkingNuance?.abort()
+  checkingNuance=null
+  $('checkNuance').disabled=false
+  display('nuanceResult','')
+  shown('nuanceResult',false)
+  shown('briefCheckRow',false)
+}
+$('limit').onchange=resetNuanceCheck
+$('checkNuance').onclick=()=>testNuance(false)
+$('checkNuanceBrief').onclick=()=>testNuance(true)
+async function testNuance(checkBrief){
+  if(preview||mode!=='nuance'||checkingNuance||current)return
+  const request=checkingNuance=new AbortController()
+  $('checkNuance').disabled=true
+  shown('nuanceResult',true)
+  shown('briefCheckRow',false)
+  const report=(message,warn=false)=>{
+    if(checkingNuance!==request)return
+    $('nuanceResult').classList.toggle('warn',warn)
+    display('nuanceResult',message)
+  }
+  report(checkBrief?'Checking your conversation brief…':'Checking your key with Nuance…')
+  try{
+    if(checkBrief){
+      const result=await api('nuance',{prompt:activeBrief().prompt,checkBrief:true},request.signal)
+      if(result.accepted!==true)throw new Error('Could not verify the Nuance brief. Reload Studio and try again.')
+      report('Nuance accepted your key and brief'+(result.warnings?' with a setup warning':'')+'. No call was started.',!!result.warnings)
+      return
+    }
+    const result=await api('nuance/check',{limit:Number($('limit').value)},request.signal)
+    if(checkingNuance!==request)return
+    if(result.accepted!==true)throw new Error('Could not verify the Nuance key. Reload Studio and try again.')
+    const issues={
+      concurrency:'End another active Nuance call before starting.',
+      credits:'Available credit covers less than one minute. Check Nuance Billing.',
+      duration:'The selected limit exceeds available credit. Try a shorter call.'
+    }
+    report('Nuance accepted your key. '+(issues[result.issue]||'You can check the brief separately before calling.'),!!result.issue)
+    shown('briefCheckRow',!result.issue)
+  }catch(e){report(e.message,true)}
+  finally{if(checkingNuance===request){checkingNuance=null;$('checkNuance').disabled=false}}
 }
 function drawFaces(){
   const host=$('faces')
@@ -326,6 +391,7 @@ function render(){
     setState(pages?'Browser preview':preview?'Local preview':'Preview')
     if(pages)showRehearsal()
   }
+  drawBrief()
   drawFaces()
   readiness()
 }
@@ -377,6 +443,7 @@ function saveButtonLabel(){
 }
 const savedDate=expires=>new Date(expires).toLocaleDateString(undefined,{month:'short',day:'numeric'})
 function openKeys(){
+  resetNuanceCheck()
   if(pages){
     display('keyGuide','This setup uses '+pretty(needed())+'. Live speech and animated video require a provider account and may incur charges.')
     display('storageInfo','The GitHub Pages preview never accepts keys. Open the full app before recording a take for a live render. Recordings stay in the tab where you made them.')
@@ -539,17 +606,17 @@ function fillBrief(b){
   $('brief').value=b.prompt;$('cueText').value=b.cues.join('\n')
   $('gptVoice').value=b.openai;$('gemVoice').value=b.gemini
 }
-$('edit').onclick=()=>{fillBrief(brief);display('briefError','');$('briefDialog').showModal()}
-$('defaults').onclick=()=>fillBrief({...briefs.open,openai:'',gemini:''})
+$('edit').onclick=()=>{fillBrief(activeBrief());display('briefError','');$('briefDialog').showModal()}
+$('defaults').onclick=()=>fillBrief({...(mode==='nuance'?miraBriefs.open:briefs.open),openai:'',gemini:''})
 function drawBrief(){
-  const cues=brief.cues
+  const cues=activeBrief().cues
   $('cues').replaceChildren(...cues.map((s,i)=>{const p=el('p');p.append(el('em',String(i+1).padStart(2,'0')),el('span',s));return p}))
 }
 $('briefPreset').onchange=()=>{
   const b=briefs[$('briefPreset').value]
   if(!b)return
   brief={...brief,prompt:b.prompt,cues:b.cues}
-  drawBrief();clearRun();render()
+  clearRun();render()
 }
 $('saveBrief').onclick=()=>{
   const prompt=$('brief').value.trim(),cues=$('cueText').value.trim().split('\n').map(x=>x.trim()).filter(Boolean)
@@ -557,7 +624,6 @@ $('saveBrief').onclick=()=>{
   brief={prompt,cues,openai:$('gptVoice').value.trim(),gemini:$('gemVoice').value.trim()}
   briefs.custom=brief
   shown('customBrief',true);$('briefPreset').value='custom'
-  drawBrief()
   $('briefDialog').close()
   clearRun();render()
 }
@@ -783,6 +849,7 @@ function showStats(r={}){
   $('gap').title=r.samples?r.samples+' speech gaps':'No clear speech gap measured yet'
 }
 function clearRun(){
+  resetNuanceCheck()
   notice()
   showStats()
   previousLine=null
@@ -930,6 +997,7 @@ function addClip(card,r){
 }
 function describe(){
   const m=state(),native=m==='nuance',mirror=m==='mirror',sync=m==='sync'
+  const selected=activeBrief()
   return {mode:m,label:NAMES[m],mix:native?'native':mix,voiceOnly:!native&&mix==='audio',
     briefPreset:mirror||sync?null:$('briefPreset').value,
     eagerness:m==='openai'?$('eagerness').value:undefined,
@@ -943,7 +1011,7 @@ function describe(){
     take:sync?take.id:null,sourceName:sync?take.name:null,
     faceMode:faceSetting(),intensity:renderer==='anam'&&faceSetting()==='match'?$('intensity').value:null,
     plan:sync?take.plan.map(c=>({...c})):[],
-    prompt:mirror||sync?'':brief.prompt,cues:mirror||sync?[]:brief.cues,
+    prompt:mirror||sync?'':selected.prompt,cues:mirror||sync?[]:selected.cues,
     limit:sync?Math.ceil(take.pcm.length/32000)+4:Number($('limit').value)}
 }
 async function end(reason='',bad=false){
@@ -1176,6 +1244,5 @@ $('export').onclick=()=>{
   link.href=url;document.body.append(link);link.click();link.remove()
   setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
-drawBrief()
 render()
 refresh()

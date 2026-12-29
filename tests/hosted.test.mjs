@@ -124,3 +124,129 @@ test('Vercel output is an allowlist that excludes server, secrets, and other bui
   assert.deepEqual(readdirSync(out).sort(),['index.html','app.js','avatars.js','expression.js','composite.js',
     'gesture-worker.js','practice.html','vision.js','style.css','review.js','pcm.js','media.js','faces.js','transport.js'].sort())
 })
+
+// Emulate a private browser cookie jar shared by tabs. Keep expired ciphertext
+// in the jar in clock tests to check that the server enforces the deadline too.
+function profile(){
+  const jar=new Map()
+  return async(action,body={},id=tab)=>{
+    const result=await post(action,body,[...jar.values()].join('; '),{tab:id})
+    for(const line of result.cookies){
+      const pair=line.split(';')[0],name=pair.split('=')[0]
+      if(line.endsWith('Max-Age=0'))jar.delete(name)
+      else jar.set(name,pair)
+    }
+    return result
+  }
+}
+const thirtyDays=30*86400*1000
+const fields=['openai','gemini','simli','nuance','anam','lemon','lkUrl','lkKey','lkSecret']
+test('opt-in remembers every field across tabs without exposing credentials or touching another profile',async t=>{
+  const now=Date.now(),a=profile(),b=profile()
+  t.mock.method(Date,'now',()=>now)
+  const values=Object.fromEntries(fields.map(k=>[k,'placeholder-'+k+'-'.repeat(1000)]))
+  const r=await a('keys',{...values,storage:'remember'})
+  assert.equal(r.code,200)
+  assert(!JSON.stringify(r).includes('placeholder-'))
+  assert.equal(r.body.keychain,false)
+  assert.equal(r.cookies.filter(c=>c.startsWith('__Host-duplex-remember-')).length,fields.length)
+  for(const c of r.cookies.filter(c=>c.startsWith('__Host-duplex-remember-'))){
+    assert.match(c,/; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=2592000$/)
+    assert(c.length<4096)
+  }
+  const next=await a('status',{},randomUUID())
+  assert.equal(next.remaining,null)
+  assert.equal(next.cookies.length,0)
+  for(const p of fields){
+    assert.equal(next.body.remembered[p],now+thirtyDays)
+    assert.equal(next.body.present[p],true)
+    assert.equal(next.body.temporary[p],false)
+  }
+  assert(!JSON.stringify(next).includes('placeholder-'))
+  assert.deepEqual((await b('status')).body.remembered,{})
+  assert.equal((await a('keys',{storage:'forgetDevice',provider:'constructor'})).code,400)
+  await a('keys',{storage:'forgetDevice',provider:'anam'},randomUUID())
+  const after=await a('status')
+  assert.equal(after.body.present.anam,false)
+  assert.equal(after.body.present.openai,true)
+  await a('keys',{storage:'forgetDevice',provider:'all'})
+  assert.deepEqual((await a('status',{},randomUUID())).body.remembered,{})
+  assert.equal((await a('openai',{prompt:'Test',sdp:'v=0'})).code,428)
+})
+
+test('device opt-in can promote temporary values and temporary overrides stay private',async t=>{
+  const a=profile(),newTab=randomUUID()
+  const observed=[]
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    observed.push(new Headers(init.headers).get('authorization'))
+    return Response.json({transport:{sdp:'v=0'}})
+  })
+  const offer={prompt:'Test',sdp:'v=0'}
+  await a('keys',{openai:'temporary',anam:'temporary-avatar'})
+  assert.deepEqual((await a('status')).body.remembered,{})
+  assert.equal((await a('status',{},newTab)).body.present.openai,false)
+  await a('keys',{storage:'remember',gemini:'only-this'})
+  assert.deepEqual(Object.keys((await a('status',{},newTab)).body.remembered),['gemini'])
+  await a('keys',{storage:'remember',includeTemporary:true,openai:'remember-me'})
+  const next=await a('status',{},newTab)
+  assert(next.body.remembered.anam)
+  assert(!Object.values((await a('status')).body.temporary).some(Boolean))
+  await a('openai',offer,newTab)
+  await a('keys',{openai:'override'})
+  await a('openai',offer)
+  await a('openai',offer,newTab)
+  await a('keys',{openai:''})
+  await a('openai',offer)
+  assert.deepEqual(observed,['Bearer remember-me','Bearer override','Bearer remember-me','Bearer remember-me'])
+  assert.equal((await a('keys',{storage:'remember',includeTemporary:true})).code,400)
+  assert.equal((await a('keys',{storage:'remember',anam:'bad key'})).code,400)
+})
+
+test('remembered credentials expire independently exactly 30 days after opt-in',async t=>{
+  const a=profile(),start=Date.now()
+  let now=start
+  t.mock.method(Date,'now',()=>now)
+  await a('keys',{storage:'remember',openai:'oa',anam:'avatar'})
+  now+=86400000
+  await a('keys',{storage:'remember',anam:'replacement'})
+  now=start+thirtyDays-1
+  const near=await a('status',{},randomUUID())
+  assert.equal(near.body.remembered.openai,start+thirtyDays)
+  assert.equal(near.body.remembered.anam,start+thirtyDays+86400000)
+  assert.equal(near.cookies.length,0)
+  now++
+  const expired=await a('status')
+  assert(!expired.body.present.openai)
+  assert(expired.body.present.anam)
+  now+=86400000
+  assert.deepEqual((await a('status')).body.remembered,{})
+})
+
+test('a changed cookie, different slot, or rotated server secret cannot restore remembered credentials',async t=>{
+  const r=await post('keys',{storage:'remember',anam:'alpha',openai:'beta'})
+  const [first,second]=r.cookies.filter(x=>x.includes('remember-')).map(x=>x.split(';')[0].split('='))
+  const bad=first[1].startsWith('A')?'B':'A'
+  for(const v of [bad+first[1].slice(1),second[1]]){
+    assert.deepEqual((await post('status',{},first[0]+'='+v)).body.remembered,{})
+  }
+  const old=process.env.STUDIO_SESSION_SECRET
+  t.after(()=>{process.env.STUDIO_SESSION_SECRET=old})
+  process.env.STUDIO_SESSION_SECRET=randomBytes(32).toString('hex')
+  assert.deepEqual((await post('status',{},r.cookie)).body.remembered,{})
+})
+
+test('remembered LiveKit and LemonSlice credentials can drive controls in a new tab only for its own call',async t=>{
+  const a=profile(),other=randomUUID()
+  await a('keys',{storage:'remember',lemon:'sample',lkKey:'dev',lkSecret:'dev',lkUrl:'wss://demo.livekit.cloud'})
+  const room=(await a('lemon/room',{},other)).body.room
+  const form=new FormData()
+  for(const [k,v] of Object.entries({room,face:'demo',faceMode:'match'}))form.append(k,v)
+  t.mock.method(globalThis,'fetch',async url=>url.endsWith('/sessions')
+    ?Response.json({session_id:'sample-session',websocket_address:'wss://example.invalid'})
+    :Response.json({success:url.endsWith('/sample-session/control')}))
+  assert.equal((await a('lemon/start',form,other)).body.promptControl,true)
+  assert.equal((await a('lemon/cue',{room,tag:'curious'},other)).code,200)
+  assert.equal((await a('lemon/cue',{room,tag:'curious'})).code,409)
+  await a('keys',{storage:'remember',lemon:'updated'})
+  assert.equal((await a('lemon/cue',{room,tag:'curious'},other)).code,409)
+})

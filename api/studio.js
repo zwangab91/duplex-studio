@@ -8,12 +8,13 @@ const actions=new Set(['status','keys','openai','gemini','nuance','simli','faces
 const uploads=new Set(['faces/new','anam/new','lemon/start'])
 const fail=(status,error)=>Response.json({error},{status,headers:{'Cache-Control':'no-store'}})
 const sessionSeconds=3600
+const rememberSeconds=30*24*60*60
 
-// Encrypt and authenticate each cookie independently. The origin, complete
-// tab ID and purpose have to match. The expiry is checked on the server.
-function sessionCookie(secret,request,tab,purpose) {
-  const name='__Host-duplex-'+purpose+'-'+createHash('sha256').update(tab).digest('hex').slice(0,24)
-  const aad=Buffer.from(JSON.stringify(['v6',new URL(request.url).origin,tab,purpose]))
+// The authenticated scope is either a tab UUID or a remembered credential
+// slot. Both the purpose and origin must match. Old tab cookies remain valid.
+function sessionCookie(secret,request,scope,purpose) {
+  const name='__Host-duplex-'+purpose+'-'+createHash('sha256').update(scope).digest('hex').slice(0,24)
+  const aad=Buffer.from(JSON.stringify(['v6',new URL(request.url).origin,scope,purpose]))
   const attrs='; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='
   return {
     read(){
@@ -29,14 +30,44 @@ function sessionCookie(secret,request,tab,purpose) {
         if(payload.expires>Date.now())return payload
       }catch{} // Rotated, malformed or no longer valid. Never log input.
     },
-    write(data,seconds){
+    write(data,seconds,expires=Date.now()+seconds*1000){
       if(!data)return name+'='+attrs+'0'
       const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',secret,iv)
       cipher.setAAD(aad)
-      const body=Buffer.concat([cipher.update(JSON.stringify({...data,expires:Date.now()+seconds*1000})),cipher.final()])
+      const body=Buffer.concat([cipher.update(JSON.stringify({...data,expires})),cipher.final()])
       const value=Buffer.concat([iv,cipher.getAuthTag(),body]).toString('base64url')
       if(value.length>3800)return null
       return name+'='+value+attrs+seconds
+    }
+  }
+}
+
+// Each provider expires independently, so editing one never renews the others.
+// Only the shared handler's allowlisted fields can reach these methods.
+function rememberedKeys(secret,request){
+  const cookie=p=>sessionCookie(secret,request,'device.'+p,'remember')
+  const values=new Map(),updates=new Map()
+  return {
+    get(p){
+      if(!values.has(p))values.set(p,cookie(p).read())
+      return values.get(p)
+    },
+    set(p,value){
+      const expires=Date.now()+rememberSeconds*1000
+      const item={value,sid:randomBytes(16).toString('hex'),expires}
+      values.set(p,item)
+      updates.set(p,cookie(p).write(item,rememberSeconds,expires))
+    },
+    delete(p){
+      values.set(p,undefined)
+      updates.set(p,cookie(p).write(null))
+    },
+    get changed(){return updates.size>0},
+    commit(headers){
+      for(const update of updates.values()){
+        if(!update)throw new Error('Credential is too large.')
+        headers.append('Set-Cookie',update)
+      }
     }
   }
 }
@@ -60,30 +91,40 @@ async function handle(request){
   if(bytes.byteLength>limit)return fail(413,'Request too large.')
   const key=Buffer.from(secret,'hex')
   const vault=sessionCookie(key,request,tab,'keys')
+  const device=rememberedKeys(key,request)
   const cues=sessionCookie(key,request,tab,'cue')
   const session=vault.read(),direction=cues.read()
   // Nothing in either map is shared with another invocation or browser.
   const store=new Map(),directions=new Map()
-  if(session){
-    store.set(tab,session.keys)
-    if(direction?.sid===session.sid)directions.set(tab,direction.call)
-  }
+  if(session)store.set(tab,session.keys)
+  // A new tab may have a remembered LemonSlice key and no temporary session.
+  // Keep expression control bound to both this tab and its active credential.
+  const sid=action.startsWith('lemon/')?
+    (session?.keys.lemon?session.sid:device.get('lemon')?.sid):undefined
+  if(sid&&direction?.sid===sid)directions.set(tab,direction.call)
   const input=new Request(new URL('/api/'+action,url.origin),{
     method:'POST',body:bytes,headers:{Origin:url.origin,'X-Studio-Tab':tab,
       'Content-Type':request.headers.get('content-type')||'','Content-Length':String(bytes.byteLength)}
   })
-  const result=await studio.fetch(input,{LOCAL_VAULT:store,DIRECTIONS:directions})
+  const result=await studio.fetch(input,{LOCAL_VAULT:store,DIRECTIONS:directions,DEVICE_KEYS:device})
   if(!result.ok)return result
   if(action==='status'&&session)result.headers.set('X-Studio-Remaining',String(Math.max(0,session.expires-Date.now())))
   if(action==='keys'){
     const keys=store.get(tab)
-    const value=vault.write(keys?{keys,sid:randomBytes(16).toString('hex')}:null,sessionSeconds)
-    if(!value)return fail(413,'These keys exceed the session limit. Clear the current keys and add only the providers you need.')
-    result.headers.append('Set-Cookie',value)
+    // Renew a one-hour session only on a temporary save. Removing device
+    // entries must not refresh the lifetime of unrelated temporary entries.
+    if(!keys||!device.changed||Object.keys(keys).length!==Object.keys(session.keys).length){
+      const seconds=keys&&device.changed?Math.max(0,Math.ceil((session.expires-Date.now())/1000)):sessionSeconds
+      const value=vault.write(keys?{keys,sid:randomBytes(16).toString('hex')}:null,seconds,
+        keys&&device.changed?session.expires:undefined)
+      if(!value)return fail(413,'These keys exceed the session limit. Clear the current keys and add only the providers you need.')
+      result.headers.append('Set-Cookie',value)
+    }
+    device.commit(result.headers)
     result.headers.append('Set-Cookie',cues.write(null))
   }else if(action==='lemon/room'||action==='lemon/start'){
     const call=directions.get(tab)
-    result.headers.append('Set-Cookie',cues.write(call?{call,sid:session.sid}:null,240))
+    result.headers.append('Set-Cookie',cues.write(call?{call,sid}:null,240))
   }
   return result
 }

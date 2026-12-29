@@ -296,8 +296,14 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 #keyDialog #keyError:empty {display:none}
 #keyDialog .savedKey {color:var(--green);font-weight:550}
 .keyLinks {display:inline-flex;align-items:center;gap:12px;flex:none}
-.keyLinks button,#clearKeys {color:#8f4333;font-size:13px;font-weight:500}
-#clearKeys {display:flex}
+.keyLinks button,.keyRemoval button {color:#8f4333;font-size:13px;font-weight:500}
+.keyRemoval {display:flex;gap:0 18px;flex-wrap:wrap}
+#deviceStorage {border:1px solid var(--line);border-radius:12px;margin:10px 0 4px;padding:12px}
+#deviceStorage:has(:checked) {background:#edfbf6;border-color:#55a793}
+#deviceStorage label {display:flex;gap:9px;align-items:center;cursor:pointer;font-weight:650}
+#rememberKeys {flex:none;width:17px;height:17px;margin:0}
+#deviceStorage small {margin-left:auto;white-space:nowrap;background:#e2f5ee;color:#126855;border-radius:6px;padding:2px 7px;font-weight:600;font-size:12px;line-height:1.5}
+#rememberInfo {margin:5px 0 0 26px;color:var(--text);font-size:13px;line-height:1.45}
 @media(max-width:540px){
   #keyForm .actions {bottom:-16px}
   #keyForm .actions button {flex:1;padding:9px 6px;font-size:13px}

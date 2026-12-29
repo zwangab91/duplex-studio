@@ -32,9 +32,11 @@ A separate **Sync test** replays the same speech through different renderers. Us
 
 ### Live in your browser
 
-1. Open [Duplex Studio v6](https://duplex-studio.vercel.app/) in a full browser tab. For the default **Voice + face** setup, open **API keys**, enter keys from [Anam](https://lab.anam.ai/api-keys) and [OpenAI](https://platform.openai.com/api-keys), and choose **Use for 1 hour**. **Voice only** needs only a voice provider key.
+1. Open [Duplex Studio v6](https://duplex-studio.vercel.app/) in a full browser tab. For the default **Voice + face** setup, open **API keys**, enter keys from [Anam](https://lab.anam.ai/api-keys) and [OpenAI](https://platform.openai.com/api-keys), and choose how long to keep them. **Use for 1 hour** works in the current tab. On a private device, check **Remember on this device** and choose **Remember for 30 days** to use the keys across tabs and browser restarts. **Voice only** needs only a voice provider key.
 2. Select **Start call**, allow your microphone and say hello. Camera and screen sharing are opt-in. Choose **End call** when finished. Setup, connected time and custom avatar creation can incur provider charges.
-3. The same tab can refresh for one hour after saving. Studio processes your keys on Vercel and stores the encrypted session in a secure HTTP-only browser cookie. Save your original keys in your own password manager for later visits. **API keys → Clear temporary keys** removes the session from this browser. The hosted app has no access to your Mac Keychain. Use the local version below if you prefer to keep long-lived provider credentials on your computer.
+3. Open **API keys** to see when each saved entry expires. To keep existing temporary entries, leave the fields blank, check **Remember on this device** and choose **Remember for 30 days**. Use **Forget** for one saved entry or **Forget all saved keys** for this browser profile. **Clear temporary keys** removes the current tab's one-hour overrides.
+
+Studio processes credentials on Vercel. Anyone with access to this browser profile can use its saved keys. Keep a separate copy in a password manager. The app cannot display them again or extend a provider's expiry date. A provider can revoke a key before the browser's 30 days are up. To keep credentials on your own computer, use the local version below.
 
 ### Developer options
 
@@ -159,7 +161,9 @@ node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('h
 vercel deploy --prod
 ~~~
 
-The server encrypts each session with AES-256-GCM and checks its expiry on every request. The cookie is bound to the production origin and tab identifier. A duplicated tab can inherit the identifier. Studio keeps no provider-key database. Clearing removes the browser copy. If you suspect exposure, revoke the key with its provider. Rotating the production secret and redeploying invalidates previous sessions.
+The server encrypts credentials with AES-256-GCM in Secure, HttpOnly, SameSite=Strict cookies. Temporary keys are bound to the production origin and tab identifier for one hour. Duplicating a tab may also copy that identifier. Remembered credentials have separate cookies bound to the origin and provider field, each with a fixed 30-day lifetime. Merely using a key or replacing another key does not renew it. The server checks expiration on every use. Temporary keys override saved ones in that tab.
+
+Studio keeps no provider-key database. Forgetting an entry deletes the browser copy. It cannot revoke a copied cookie, end a running call or cancel a provider key. For suspected exposure, revoke the key with its provider. Rotating the production secret and redeploying invalidates all previous sessions.
 
 ## Development
 

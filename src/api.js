@@ -46,17 +46,20 @@ const fromEnv=(env,p)=>env[VARS[p]] || (p==='gemini' && env.GOOGLE_API_KEY)
 async function status(env,vault,tab) {
   const mem=vault?.get(tab) || {}
   const store=vault&&env.LOCAL_KEYCHAIN
-  const present={},provided={},temporary={},saved={}
+  const present={},provided={},temporary={},saved={},remembered={}
   let locked=false
   await Promise.all(Object.keys(VARS).map(async p=>{
     provided[p]=!!fromEnv(env,p)
     temporary[p]=!!mem[p]
     saved[p]=false
-    // Metadata only. Opening the studio never requests the secret text.
+    // The browser gets presence and expiry only. Never read Keychain text here.
     if(store)try{saved[p]=await store.has(p)}catch{locked=true}
-    present[p]=temporary[p] || saved[p] || provided[p]
+    const entry=env.DEVICE_KEYS?.get(p)
+    if(entry)remembered[p]=entry.expires
+    present[p]=temporary[p] || saved[p] || !!entry || provided[p]
   }))
-  return {present,provided,temporary,saved,local:!!vault,keychain:!!store,locked,codespace:env.CODESPACE===true}
+  return {present,provided,temporary,saved,local:!!vault,keychain:!!store,locked,codespace:env.CODESPACE===true,
+    ...(env.DEVICE_KEYS?{remembered}:{})}
 }
 async function providerKeys(path,env,vault,tab){
   const mem=vault?.get(tab)||{},store=vault&&env.LOCAL_KEYCHAIN,values={}
@@ -68,7 +71,7 @@ async function providerKeys(path,env,vault,tab){
       try{v=await store.read(p)}
       catch{throw new PublicError('Could not read '+NAME[p]+' from Keychain. Unlock your Mac login keychain or use a temporary key.',503)}
     }
-    values[p]=v||fromEnv(env,p)
+    values[p]=v||env.DEVICE_KEYS?.get(p)?.value||fromEnv(env,p)
   }))
   return p=>{
     const v=values[p]
@@ -233,15 +236,30 @@ async function route(request,env,url) {
   if (path==='/api/keys') {
     requireThat(vault,'Use the private server environment for credentials.',403)
     const keys={...vault.get(tab)},changes={},mode=body.storage??'temporary'
-    requireThat(['temporary','save','promote','forget'].includes(mode),'Unknown storage option.')
+    requireThat(['temporary','save','promote','forget','remember','forgetDevice'].includes(mode),'Unknown storage option.')
     const store=env.LOCAL_KEYCHAIN
-    requireThat(mode==='temporary'||store,'Use the Mac launcher to access Keychain.',403)
+    if(mode==='remember'||mode==='forgetDevice')requireThat(env.DEVICE_KEYS,'Use the hosted app to manage remembered keys.',403)
+    else requireThat(mode==='temporary'||store,'Use the Mac launcher to access Keychain.',403)
     for(const p of Object.keys(VARS)) {
       if (body[p]===undefined) continue
       requireThat(typeof body[p]==='string' && /^[!-~]{0,1024}$/.test(body[p]),'Check the '+NAME[p]+' key for spaces or newlines.')
       changes[p]=body[p]
     }
-    if(mode==='forget'){
+    if(mode==='remember'){
+      // No implicit promotion. Only the opt-in form asks to include the current
+      // tab's temporary entries. Leave all other saved credentials untouched.
+      const selected=body.includeTemporary===true?{...keys,...changes}:changes
+      const entries=Object.entries(selected).filter(([,v])=>v)
+      requireThat(entries.length,'Enter a key or choose an existing temporary key to remember.')
+      for(const [p,v] of entries){
+        env.DEVICE_KEYS.set(p,v)
+        delete keys[p]
+      }
+    }else if(mode==='forgetDevice'){
+      const p=body.provider
+      requireThat(typeof p==='string'&&(p==='all'||Object.hasOwn(VARS,p)),'Choose a provider.')
+      for(const field of p==='all'?Object.keys(VARS):[p])env.DEVICE_KEYS.delete(field)
+    }else if(mode==='forget'){
       const p=body.provider
       requireThat(typeof p==='string'&&Object.hasOwn(VARS,p),'Choose a provider.')
       try{await store.remove(p)}

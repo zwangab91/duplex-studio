@@ -183,7 +183,16 @@
  <form id="keyForm" autocomplete="off">
   <p class="fine" id="storageInfo"></p>
   <div id="fields"></div>
-  <button type="button" class="link" id="clearKeys" hidden>Clear temporary keys</button>
+  <div id="deviceStorage" hidden>
+   <label for="rememberKeys"><input type="checkbox" id="rememberKeys" autocomplete="off" aria-describedby="rememberInfo">
+    <span>Remember on this device</span><small>30 days</small>
+   </label>
+   <p id="rememberInfo"></p>
+  </div>
+  <div class="keyRemoval">
+   <button type="button" class="link" id="clearKeys" hidden>Clear temporary keys</button>
+   <button type="button" class="link" id="forgetDevice" hidden>Forget all saved keys</button>
+  </div>
   <div class="actions" hidden>
    <p class="warn" id="keyError" role="alert"></p>
    <button type="button" id="temporaryKeys">Use temporarily</button>

@@ -6,7 +6,13 @@ Compare Simli, Anam and LemonSlice behind the same conversational voice. Choose 
 
 ## Live in your browser
 
-[Open Duplex Studio v6](https://duplex-studio.vercel.app/). Select **API keys**, enter Anam and OpenAI keys for the default voice and face, and choose **Use for 1 hour**. The Vercel server processes your keys. An encrypted cookie lets you refresh the same tab. The session expires one hour after saving. First-party cookies and tab storage must be enabled. Provider charges may apply. Choose **Start call** and allow the microphone. Select **End call** and clear temporary keys when done.
+[Open Duplex Studio v6](https://duplex-studio.vercel.app/). Select **API keys** and enter Anam and OpenAI keys for the default voice and face. The Vercel server processes the keys and keeps them encrypted in browser cookies. Provider charges may apply.
+
+- **Use for 1 hour** is the default. Refreshing the same tab keeps temporary credentials. Use **Clear temporary keys** to remove them and restore any remembered values.
+- On your private device, check **Remember on this device** and select **Remember for 30 days**. This saves new entries and current temporary keys across tabs and browser restarts. Leave the inputs blank to promote existing temporary keys. Anyone using this browser profile can use them.
+- Check **Saved until** beside each provider. Replacing one key leaves the other expiry dates unchanged. Use **Forget** or **Forget all saved keys** to remove saved entries in this browser. A provider may expire or revoke a key sooner. Keep the original secret in your password manager.
+
+Choose **Start call** and allow the microphone. Select **End call** when finished. If keys disappear early, check first-party cookies, tab storage, private browsing and whether the browser clears site data on exit.
 
 The hosted app accepts portraits up to 4 MB. The [GitHub Pages preview](https://zwangab91.github.io/duplex-studio/studio/) accepts no keys. Record a new take in the live app to animate it.
 

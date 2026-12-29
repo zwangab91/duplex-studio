@@ -17,7 +17,7 @@ const replace=(page,needle,what)=>{
 const live='https://duplex-studio.vercel.app/'
 const docs='https://github.com/zwangab91/duplex-studio#developer-options'
 const launch=`<a class="outlined primary" href="${live}" rel="noopener noreferrer" target="_blank">Open live Studio ↗</a>`
-const connection=`<p>Use your own keys in live Studio. The Vercel server processes them and keeps an encrypted session for one hour.</p>
+const connection=`<p>Use your own keys in live Studio. Vercel processes your keys. Keep them for an hour in one tab or remember them for 30 days in this browser.</p>
   <p class="launchOptions">${launch} <a href="${docs}" rel="noopener noreferrer" target="_blank">Developer setup</a></p>`
 const banner=`<section class="webNote" aria-label="Browser preview">
   <div><strong>Browser preview</strong> Rehearse a phrase here. For live calls and animation, open Studio with your own keys.</div>

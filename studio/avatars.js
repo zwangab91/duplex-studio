@@ -126,22 +126,25 @@ export async function openAnam(s){
   try{sdk=s.h.anamSDK||await import('https://esm.sh/@anam-ai/js-sdk@4.31.0?bundle')}
   catch{throw new Error('Could not load the Anam SDK. Allow esm.sh in your browser and retry.')}
   s.check()
-  const {token}=await s.api('anam',{face:s.cfg.face,model:s.cfg.avatarModel,faceMode:s.cfg.faceMode,intensity:s.cfg.intensity})
+  const {token}=await s.api('anam',{face:s.cfg.face,model:s.cfg.avatarModel,faceMode:s.cfg.faceMode,intensity:s.cfg.intensity,
+    ...(s.cfg.mode==='openai'&&{limit:s.cfg.anamLimit||s.cfg.limit})})
   s.check()
   const video=s.h.video,events=sdk.AnamEvent,ready=deferredTrack()
   s.h.progress('Connecting to Anam')
   try{
     const client=sdk.createClient(token,{disableInputAudio:true})
     s.releaseAvatar=()=>release(()=>client.stopStreaming())
-    client.addListener(events.CONNECTION_CLOSED,()=>s.fail('Anam disconnected. Check the session limit and avatar access.'))
+    client.addListener(events.CONNECTION_CLOSED,()=>{
+      if(!s.stopped&&s.avatar&&!s.switchToVoice())s.fail('Anam disconnected. Check the session limit and avatar access.')
+    })
     client.addListener(events.SESSION_READY,()=>ready.done())
     client.addListener(events.AUDIO_STREAM_STARTED,stream=>{
-      if(s.stopped)return
+      if(s.stopped||!s.avatar)return
       s.avatarAudio=stream?.getAudioTracks?.()[0]
       s.lab.monitor('out',s.avatarAudio)
     })
     client.addListener(events.VIDEO_STREAM_STARTED,stream=>{
-      if(!s.stopped)s.avatarVideo=stream?.getVideoTracks?.()[0]
+      if(!s.stopped&&s.avatar)s.avatarVideo=stream?.getVideoTracks?.()[0]
     })
     // The SDK owns playback. Do not attach an additional audio player.
     video.muted=false
@@ -217,6 +220,7 @@ export async function openLemon(s){
   const form=new FormData()
   form.set('room',auth.room);form.set('face',s.cfg.face);form.set('model',s.cfg.avatarModel||'default')
   form.set('faceMode',direction?'match':'default')
+  if(s.cfg.mode==='openai')form.set('limit',String(s.cfg.limit))
   if(s.cfg.face==='upload'){
     const p=s.h.portraitFile
     if(!p)throw new Error('Choose the portrait again before starting LemonSlice.')

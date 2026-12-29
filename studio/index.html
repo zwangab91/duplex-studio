@@ -39,8 +39,8 @@
  </div>
 </nav></header>
 <section class="webNote" aria-label="Browser preview">
-  <div><strong>Try Sync test</strong> Record a phrase and replay the expression cues. The portrait stays still until you connect a live renderer.</div>
-  <button class="outlined" id="liveHelp" type="button">Live calls</button>
+  <div><strong>Browser preview</strong> Rehearse a phrase here. For live calls and animation, open Studio with your own keys.</div>
+  <div class="launchOptions"><button id="liveHelp" type="button">How it works</button><a class="outlined primary" href="https://duplex-studio.vercel.app/" rel="noopener noreferrer" target="_blank">Open live Studio ↗</a></div>
 </section>
 <main>
  <section class="left">
@@ -188,9 +188,8 @@
  <p id="keyGuide"></p>
  <form id="keyForm" autocomplete="off">
   <p class="fine" id="storageInfo"></p>
-  <p>Sign in to GitHub and create a Codespace. Studio starts there automatically. Open port <strong>4173</strong> in a browser, keep it private and enter your own keys in that tab. GitHub usage limits and provider charges may apply.</p>
-  <p class="launchOptions"><a class="outlined primary" href="https://codespaces.new/zwangab91/duplex-studio" rel="noopener noreferrer" target="_blank">Open in GitHub Codespaces</a>
-  <a href="https://github.com/zwangab91/duplex-studio#quick-start" rel="noopener noreferrer" target="_blank">Local setup</a></p><div id="fields"></div>
+  <p>Use your own keys in live Studio. The Vercel server processes them and keeps an encrypted session for one hour.</p>
+  <p class="launchOptions"><a class="outlined primary" href="https://duplex-studio.vercel.app/" rel="noopener noreferrer" target="_blank">Open live Studio ↗</a> <a href="https://github.com/zwangab91/duplex-studio#developer-options" rel="noopener noreferrer" target="_blank">Developer setup</a></p><div id="fields"></div>
   <button type="button" class="link" id="clearKeys" hidden>Clear temporary keys</button>
   <div class="actions" hidden>
    <p class="warn" id="keyError" role="alert"></p>

@@ -12,6 +12,7 @@ const el=(tag,content,cls)=>{
   return n
 }
 const preview=document.documentElement.hasAttribute('data-preview')
+const hosted=!preview&&document.documentElement.hasAttribute('data-hosted')
 // GitHub Pages is a key-free build. Its media rehearsal stays in this tab.
 const pages=preview&&document.documentElement.hasAttribute('data-pages')
 // Keep only opaque local session IDs in this tab. No provider values or
@@ -79,7 +80,7 @@ const rendererName=()=>keys[renderer][0]
 const rendererModel=()=>renderer==='simli'?'Trinity-2':$(renderer+'Model').value
 const faceIds={simli:'',lemon:'',anam:''}
 let galleryLoaded=false
-let config={local:false,present:{},provided:{}},online=false
+let config={local:false,present:{},provided:{}},online=false,expiryTimer
 let current=null,ending=false,startedAt=0,tick=null,muted=false,captions=false
 let waiting=false,previousLine=null
 const results=[]
@@ -111,16 +112,25 @@ async function api(path,body={},signal) {
   const multi=body instanceof FormData
   let res
   try{
-    res=await fetch('/api/'+path,{
-      method:'POST',headers:{'X-Studio-Tab':tab,...(launch?{'X-Studio-Launch':launch}:{}),...(multi?{}:{'Content-Type':'application/json'})},
+    res=await fetch(hosted?'/api/studio':'/api/'+path,{
+      method:'POST',headers:{'X-Studio-Tab':tab,...(hosted?{'X-Studio-Action':path}:launch?{'X-Studio-Launch':launch}:{}),...(multi?{}:{'Content-Type':'application/json'})},
       body:multi?body:JSON.stringify(body),signal,cache:'no-store',credentials:'same-origin'
     })
   }catch(e){
     if(e.name==='AbortError')throw e
     throw new Error('The Studio server is unavailable. Check that it is running and reload this page.')
   }
+  if(hosted&&res.status===413&&multi)throw new Error('Choose a portrait under 4 MB for hosted Studio.')
   const data=await res.json().catch(()=>({error:'Unexpected response from the server.'}))
   if(!res.ok||data.error)throw new Error(data.error||'Could not complete the request.')
+  if(hosted&&path==='status'){
+    clearTimeout(expiryTimer)
+    if(res.headers.has('X-Studio-Remaining')){
+      const msLeft=Number(res.headers.get('X-Studio-Remaining'))
+      data.until=new Date(Date.now()+msLeft).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})
+      expiryTimer=setTimeout(refresh,msLeft+100)
+    }
+  }
   return data
 }
 function readiness(){
@@ -136,7 +146,7 @@ function readiness(){
   $('readyPanel').classList.toggle('good',ok)
   $('keyDot').classList.toggle('good',ok)
   const usingKeychain=needed().every(p=>config.saved?.[p]&&!config.temporary?.[p])
-  display('readyInfo',preview?'Preview only. Start the Mac launcher to connect.':!online?'Waiting for the server.':ok?(usingKeychain?'Ready · Keys saved in Keychain.':'Credentials configured.'):config.locked?'Check Keychain access.':'Missing '+pretty(absent)+'.')
+  display('readyInfo',preview?'Preview only. Start the Mac launcher to connect.':!online?'Waiting for the server.':ok?(usingKeychain?'Ready · Keys saved in Keychain.':config.until?'Keys set until '+config.until+' in this tab.':'Credentials configured.'):config.locked?'Check Keychain access.':'Missing '+pretty(absent)+'.')
   shown('addKeys',!ok)
   display('addKeys',preview?'How to start':'Set up keys')
   const name=rendererName()
@@ -359,6 +369,11 @@ function openKeys(){
     $('keyDialog').showModal()
     return
   }
+  if(hosted&&!online){
+    notice('Connecting to Studio…')
+    refresh().then(()=>{if(online){notice();if(!$('keyDialog').open)openKeys()}})
+    return
+  }
   const local=config.local&&!preview
   const hasTemporary=Object.values(config.temporary||{}).some(Boolean)
   display('keyGuide',preview?'Open Start-Duplex.command in the project folder to use live API keys. This preview can test your microphone and score the public Emma demo.':'This test uses '+pretty(needed())+'. Leave configured fields blank to keep those keys.')
@@ -399,12 +414,13 @@ function openKeys(){
   $('keyForm').querySelector('.actions').hidden=!local
   shown('temporaryKeys',local&&config.keychain)
   shown('clearKeys',local&&hasTemporary)
-  display('saveKeys',config.keychain?'Save to Keychain':'Use temporarily')
+  display('saveKeys',config.keychain?'Save to Keychain':hosted?'Use for 1 hour':'Use temporarily')
   display('keyError','')
   const info=preview?'The preview does not accept keys.':!local?online?'Set keys in the private server environment.':'Use the private link printed in the v6 Terminal window.':config.locked?'Keychain could not be checked. Unlock your login keychain and refresh before creating a new key.':config.keychain?
     'Save once on this Mac to reuse keys after refresh and restart. Temporary keys last until an hour of inactivity or server shutdown.'+(hasTemporary?' To save all temporary keys, leave the fields blank and choose Save to Keychain.':''):
     'Temporary keys stay in this tab through refresh. They expire after an hour of inactivity or when you quit the server.'
-  display('storageInfo',config.codespace?'These keys go to this GitHub Codespace. Keep port 4173 private. Temporary keys survive a refresh in this tab and expire after an hour of inactivity or a server restart. Provider charges apply.':info)
+  const hostedInfo='Use your own keys. Studio’s Vercel server processes them and keeps an encrypted cookie for this tab for one hour. Refreshing keeps your session. Your providers may charge for use.'+(config.until?' Current keys expire at '+config.until+'.':'')
+  display('storageInfo',hosted?hostedInfo:config.codespace?'These keys go to this GitHub Codespace. Keep port 4173 private. Temporary keys survive a refresh in this tab and expire after an hour of inactivity or a server restart. Provider charges apply.':info)
   $('storageInfo').classList.toggle('warn',!!config.locked)
   $('keyDialog').showModal()
 }
@@ -439,7 +455,13 @@ async function updateKeys(storage,provider){
   display('keyError','')
   display('saveKeys',storage==='save'||storage==='promote'?'Saving…':'Updating…')
   try{
-    config=await api('keys',{...changes,storage:storage==='clear'?'temporary':storage,provider})
+    const updated=await api('keys',{...changes,storage:storage==='clear'?'temporary':storage,provider})
+    // Confirm that the browser actually accepted or deleted the session cookie.
+    config=hosted?await api('status'):updated
+    if(hosted&&Object.keys(changes).some(p=>config.present[p]!==updated.present[p])){
+      readiness()
+      throw new Error('Could not update this session. Allow first-party cookies for Studio, then try again.')
+    }
     if('anam' in changes||provider==='anam'){
       galleryLoaded=false
       facesByProvider.anam=facesByProvider.anam.slice(0,1)
@@ -452,14 +474,14 @@ async function updateKeys(storage,provider){
     online=true
     $('keyDialog').close()
     readiness()
-    notice(storage==='clear'?'Temporary keys cleared.':storage==='forget'?keys[provider][0]+' removed from Keychain.':storage==='temporary'?'Temporary keys will survive refresh in this tab.':'Saved in macOS Keychain. You can refresh or restart Duplex Studio.')
+    notice(storage==='clear'?'Temporary keys cleared.':storage==='forget'?keys[provider][0]+' removed from Keychain.':storage==='temporary'?(hosted?'Keys set for one hour. You can refresh this tab.':'Temporary keys will survive refresh in this tab.'):'Saved in macOS Keychain. You can refresh or restart Duplex Studio.')
   }catch(e){
     if($('keyDialog').open)display('keyError',e.message)
     else notice(e.message,true)
   }finally{
     editingKeys=false
     for(const control of controls)control.disabled=false
-    display('saveKeys',config.keychain?'Save to Keychain':'Use temporarily')
+    display('saveKeys',config.keychain?'Save to Keychain':hosted?'Use for 1 hour':'Use temporarily')
   }
 }
 $('keyForm').onsubmit=e=>{e.preventDefault();return updateKeys(config.keychain?'save':'temporary')}
@@ -504,6 +526,7 @@ $('custom').onclick=()=>{
   display('idTitle',name+(simli?' face ID':' avatar ID'))
   display('generate',lemon?'Use portrait':'Create on '+name)
   display('photoInfo','Use a front-facing portrait at least 512 × 512 px. '+(simli?'Generation can take hours. Save the returned ID.':lemon?'The image stays in this tab until you start. LemonSlice receives and may reframe it on each run.':'This creates a new avatar in your Anam account. Save the returned ID.'))
+  if(hosted)$('photoInfo').textContent+=' Hosted upload limit is 4 MB.'
   display('rightsText','I have permission to animate this adult or original synthetic portrait and send it to '+name+'. I understand this may cost money.')
   shown('lookup',simli);shown('faceName',!lemon);shown('nameTitle',!lemon)
   $('providerDash').href=keys[renderer][1];display('providerDash',name+' dashboard')
@@ -546,6 +569,7 @@ $('generate').onclick=async()=>{
   const target=renderer,provider=rendererName()
   const file=$('photo').files[0],name=$('faceName').value.trim()
   if(!pages&&!config.present[target]&&target!=='lemon')return faceMessage('Set up your '+provider+' key first.',true)
+  if(hosted&&file?.size>4194304)return faceMessage('Choose a portrait up to 4 MB for hosted Studio.',true)
   if(!file||file.size>5242880||!['image/png','image/jpeg','image/webp'].includes(file.type))return faceMessage('Select a JPEG, PNG or WebP file of 5 MB or less.',true)
   if(!$('rights').checked)return faceMessage(pages?'Confirm you have permission to use the portrait.':'Confirm your rights and the possible cost first.',true)
   if(!pages&&target!=='lemon'&&!/^[\w-]{2,40}$/.test(name))return faceMessage('Use 2–40 letters, numbers, underscores or hyphens.',true)

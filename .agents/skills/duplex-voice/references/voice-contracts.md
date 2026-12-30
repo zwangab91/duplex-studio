@@ -6,6 +6,8 @@
 
 `Session.speech` adds the mic track before generating the offer and opens a data channel. `localOffer` waits for ICE completion, a 350 ms quiet period after a candidate or a 2.8 s upper bound. Set the remote description from the answer. Check readiness independently of the first audible sample. In voice-only mode the audible element is `sound`. With an avatar the raw `pull` element is muted and its track is analyzed and bridged.
 
+For all routes below, local Node and Codespaces use `POST /api/<action>`. The hosted client sends the same payload to `POST /api/studio` with `X-Studio-Action: <action>` and `X-Studio-Tab`. The hosted adapter validates the origin and passes the action to the shared route. The static preview never posts to a provider.
+
 ## OpenAI
 
 Browser `POST /api/openai` supplies `{prompt, voice, sdp, eagerness}`. The server sends an authenticated `POST https://api.openai.com/v1/live/sessions`. The JSON below illustrates the v6 request with synthetic placeholders.
@@ -26,6 +28,13 @@ Read `transport.sdp` and return `{answer}`. The `oai-events` channel waits for `
 
 Eagerness low, medium and high correspond to longer pauses, balanced and quick replies. Hold this setting fixed in a visual timing experiment. A model waiting while a caller takes a sip is an observation to test.
 
+### Diagnosing an early stop
+
+1. Read `callOptions` in `src/transport.js` and the selected route. Voice only and Anam go to 3,600 seconds, LemonSlice to 1,800 and Simli to 600. The UI starts at 120 seconds. `limit` controls the browser deadline. The OpenAI session request above omits it.
+2. Above 150 seconds, `CallTimer` checks the greater of elapsed monotonic and wall time. The first deadline wins. A mic level above .022, returned audio above .011 or **Stay connected** resets a pending quiet deadline. A video change or muted mic alone does not. The 90-second quiet stop cannot extend the selected total.
+3. For a shortened Anam run, `Session.switchToVoice` moves the original model stream from the muted `pull` player to `sound`. If no usable track exists, stop the call. On **Whole call**, an Anam disconnect ends both sessions. Inspect the peer count, mute state, active view and close command before concluding the model restarted.
+4. Interpret `liveEstimate` using seconds. Studio estimates `(0.05 × max(15, elapsed) + 0.02 × shared) / 60` USD. Sum the exclusive camera, screen and both buckets once and clamp to elapsed time. Confirm [pricing](https://developers.openai.com/api/docs/pricing#live-session-duration) and [startup accounting](https://developers.openai.com/api/docs/guides/voice-latency-cost) before budgeting. Avatar, backend and tool costs are separate.
+
 ## Gemini
 
 Browser `POST /api/gemini` supplies `{prompt, voice, sdp}`. In v6 the server uses `https://generativelanguage.googleapis.com/v1beta/interactions` as the base.
@@ -38,7 +47,7 @@ The `events` channel opening resolves readiness. `output.transcript.start` maps 
 
 ## Nuplex reference
 
-Use **Check key** to separate credential failures from brief review, conversation setup and media errors. The `nuance/check` action reads `GET https://api.nuancelabs.ai/usage` with the active key and returns only acceptance and a possible limit warning. It never mints a token. On Vercel, send actions to `/api/studio` in `X-Studio-Action`. Locally, use `POST /api/nuance/check` and `POST /api/nuance`.
+Use **Check key** to separate credential failures from brief review, conversation setup and media errors. The `nuance/check` action reads `GET https://api.nuancelabs.ai/usage` with the active key and returns only acceptance and a possible limit warning. It never mints a token. Resolve `concurrency`, `credits` or `duration` before checking the brief. A balance can cover a minute but fall short of the [full reservation](https://docs.nuancelabs.ai/limits) for the selected duration.
 
 For a live call, `nuance` supplies the brief. Built-in Nuplex presets request English only and custom instructions pass through unchanged. The server calls `POST https://api.nuancelabs.ai/session-tokens` with bearer auth, an end-user identifier, `personality.persona_id=mira`, `personality.system_prompt` and camera input disabled. Return the scoped token and warning count. **Check brief** sends the same request with a Studio-only `checkBrief: true` flag. It discards the token server-side and returns only acceptance and a warning count. On failure, map the status and recognized `code` or nested `error.code` to safe text. Preserve this diagnosis if the SDK wraps the callback error. Never echo upstream messages.
 

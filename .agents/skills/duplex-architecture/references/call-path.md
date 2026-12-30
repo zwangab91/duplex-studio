@@ -8,12 +8,24 @@ Use paths relative to the checkout. The paths describe v6. Inspect newer code be
 | --- | --- | --- | --- | --- |
 | Voice only | Browser mic, optional GPT visuals | One voice peer | None | Direct voice track |
 | Voice + face | Same as voice only | One voice peer | Separate Anam, LemonSlice or Simli session | Renderer's audio and video |
+| Shorter Anam opening | Mic and any active shared views continue | Same GPT peer across the switch | Anam ends at the selected video time or earlier | Anam return, then direct GPT audio |
 | Mirror | Mic through PCM bridge | None | Selected renderer | Rendered return of the operator's voice |
 | Sync | Saved PCM take | None | Selected renderer | Rendered return of the take |
 | Nuplex | SDK mic | Nuance native Mira | Native | Separate SDK audio and muted video elements |
 | Emma | External demo | External | External | Manual ratings only |
 
 There is no voice-model ensemble or fallback between vendors. The independent renderer does not hear the full conversation by default. Mirror deliberately sends caller speech. A returned clip in Mirror therefore contains the caller's voice.
+
+## Identify the server
+
+| Surface | Request path | State that matters |
+| --- | --- | --- |
+| Vercel production | `POST /api/studio` with `X-Studio-Action` → `api/studio.js` → `src/api.js` | Encrypted browser cookies and the current tab ID. A fresh invocation rebuilds the credential and cue maps. |
+| Private Codespace | `.devcontainer/studio.mjs` → `server.mjs` → `worker/index.js` | Forwarded origin on private port 4173, tab-scoped RAM, no provider environment fallback |
+| Desktop | `server.mjs` → `worker/index.js` | Loopback origin, launch ID, tab ID and optional Mac Keychain or local environment |
+| GitHub Pages | Static files in `dist/pages/studio/` | Phrase rehearsal in the tab. No provider session or key entry. |
+
+The Vercel function exchanges setup material and handles some expression updates. Live media uses the browser's provider connections. Changing the function execution timeout cannot lengthen an established GPT call.
 
 ## Follow a call in source
 
@@ -39,4 +51,4 @@ Record monotonic timestamps for operator action, permissions, renderer ready, mo
 - **Stale advice after a correction** can arise in the model, bridge or already queued media. Check transcript and audio separately. Queue flush clears pending renderer work only. A future transactional system should supersede stale actions, reconfirm and deduplicate writes.
 - **Natural face, wrong answer** is a grounding or task problem. Fix the prompt or view first. An attractive face increases the importance of calibrated trust.
 - **Vendor replacement** can mean acceptable task completion at an acceptable margin. It says little about reproducing how a native vendor conditions its speech, gaze or motion. Compare both task outcomes and experience.
-- **Public distribution** of source does not change the single-user server design. A hosted service would require trusted authentication, tenant isolation, admission limits, consent, secrets management, durable metering, redaction and recovery. No public deployment is part of the source release.
+- **Deployment scope.** The public Vercel app uses each visitor’s own provider accounts. The private Node server assumes one operator. A service spending the owner's keys needs separate admission, quotas and durable billing controls. Never substitute shared production keys for a missing visitor credential.

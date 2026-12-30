@@ -15,7 +15,22 @@ During Sync test the prepared PCM must be even-length, 3,200–320,000 bytes. Re
 - `createAgentAudioInputStream` takes `pcm_s16le` at 16 kHz, one channel. Use `sendAudioChunk` and `endSequence`. On interruption call `interruptPersona` and end the sequence. Release with `stopStreaming`, including late connections.
 - `POST /api/anam/avatars` wraps upstream `GET /v1/avatars`. The adapter filters UUIDs, keeps up to 40 entries and restricts thumbnail hosts. `POST /api/anam/new` maps the local portrait to `POST /v1/avatars` with `displayName`, `imageFile` and `imageProcessing=auto`. Gallery read access and creation access are distinct. The starter is Liv.
 
+### Anam video ending before GPT
+
+Use `tests/core.test.mjs` with simulated providers. Check the requested video time in `openAnam` and the resulting `personaConfig.maxSessionLengthSeconds` at the server. The app requests the shorter `anamLimit` when selected, otherwise the GPT call limit. A provider plan can cut either short.
+
+| Event | Expected behavior |
+| --- | --- |
+| Anam fails during startup | Clean up. Starting in voice-only mode requires a separate choice. |
+| Whole call loses Anam | Stop both sessions and release the microphone and views. |
+| Shorter segment expires or loses Anam after readiness | If the model track is available and the call deadline is still open, stop forwarding PCM, release the avatar and route the same model stream to `sound`. Keep mute and shared inputs unchanged. |
+| Repeated close event | No duplicate playback, avatar allocation or second switch. |
+
+In an authorized live test, listen across the switch for a missing syllable. The renderer may still be playing older audio when the browser exposes the current model track.
+
 ## LemonSlice and LiveKit
+
+For GPT sessions the browser includes the selected `limit` as seconds in the multipart start form. The broker validates it up to 1,800 seconds and uses it to size the flagship cue window. The renderer keeps its separate 45-second idle rule. A five-minute join grant is for admission to the room. See [expression timing](../../duplex-expressions/references/performance.md#provider-translation) when video continues but later gestures stop.
 
 1. `POST /api/lemon/room` validates a LiveKit Cloud endpoint and signs a five-minute viewer grant for a randomized room. Connect `livekit-client@2.26.3` first. If joining fails, avoid creating the renderer. Use one project for URL, key and secret. A dedicated project avoids unintended auto-dispatch.
 2. `POST /api/lemon/start` takes multipart room, face, model and face mode. Supply the demo, an avatar ID, or an authorized upload. The broker creates a different grant for the `lemonslice` publisher. The viewer subscribes, cannot publish media, and can send data for directed CWM only. Never give the browser the project secret.
@@ -32,7 +47,7 @@ During Sync test the prepared PCM must be even-length, 3,200–320,000 bytes. Re
 
 ## Portrait and playback checks
 
-The UI accepts JPEG, PNG or WebP up to 5 MiB, shorter edge at least 512 pixels. Use a clear, neutral, front-facing portrait of a consenting adult or an original synthetic adult. Confirm upload rights explicitly. Creation names for Simli and Anam use 2–40 ASCII letters, digits, underscores or hyphens. A locally selected LemonSlice portrait travels with each run. IDs are scoped to their provider.
+The UI accepts JPEG, PNG or WebP up to 4 MiB on Vercel or 5 MiB on a private Node server, shorter edge at least 512 pixels. Use a clear, neutral, front-facing portrait of a consenting adult or an original synthetic adult. Confirm upload rights explicitly. Creation names for Simli and Anam use 2–40 ASCII letters, digits, underscores or hyphens. A locally selected LemonSlice portrait travels with each run. IDs are scoped to their provider.
 
 | Symptom | First isolating check |
 | --- | --- |

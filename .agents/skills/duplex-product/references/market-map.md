@@ -58,6 +58,14 @@ The following is a **hypothesis inventory** from the December 2026 study. Number
 - **What could compound** is a permissioned collection of difficult cases, timed interventions paired with independent human outcomes, calibration against expert graders, repeated use in a customer workflow and a partner channel. A proprietary advantage requires rights to reuse data and a measurable improvement on unseen cases. Keep an opt-out path and avoid collecting raw faces by default.
 - **What competitors can copy** includes provider selection, a prompt library, a floating window and a photo uploader. If a model vendor supplies the same animation tomorrow, the buyer still needs an accurate case, a useful rubric and an outcome they trust.
 
+## How much visible time earns its cost?
+
+Run the same ten-minute task with voice only, the first three minutes on Anam, and the face throughout. Use a plan that supports the full comparison or shorten all three conditions together. Keep the GPT voice, task, caller video, screen input and reply timing fixed. Decide how much loss in task success would outweigh the savings before reviewing results. Check trust against correctness and count interrupted calls.
+
+The shorter opening can remove seven scheduled avatar minutes per completed trial. A plan with unused included minutes may see no immediate cash saving. Include setup, failed attempts, overages and support. Reconcile provider usage with `voiceFrom` and the connected duration. The browser clock estimates GPT duration only. Compare total cost per independently verified success and test paid renewal separately.
+
+The public Studio uses each visitor’s own keys. A subscription pilot pays from a different account and needs its own admission, quota and reconciliation rules. A browser timeout or client estimate cannot enforce an account-wide budget.
+
 ## Two economic questions
 
 A low per-minute price does not imply a viable reseller. In the original **hypothetical** no-camera exercise, 1,000 minutes at $0.05 plus a $10 plan is $60 before support. The same $10 plan at only 100 minutes turns $5 of speech into $15 total, above a hypothetical $10 bundled alternative. At 5,000 minutes a $49 plan plus $250 speech and $75 other delivery costs leaves $126 on $500 revenue, or 25.2%, before labor, processing or acquisition. These are scenario inputs. Check current supplier quotes, terms, included minutes and allowed peak sessions.

@@ -7,6 +7,7 @@
 | Screen access saves explanation | Ordinary voice and spoken numbers vs same voice with screen | Time and effort to a verified correct decision |
 | Camera improves conversational timing | Screen vs screen plus camera, both voice only | Premature interruptions and recovery after the same deliberate pause |
 | Seeing a face helps | Same inputs and voice with vs without avatar | Preselected task result and additional latency |
+| A short introduction captures most of the benefit | Same total time and inputs, compare voice only, a fixed Anam opening and full-session Anam | Verified task outcome, observed switch time, premature exits and billed cost per completion |
 | Directed movement matters | Same portrait and exact PCM, default vs Match speech | Blind transition recognition and wrong-way reactions |
 | Local listening cues help | Same camera-on GPT avatar call, gesture control off vs on | Visible appropriate listening responses and false cues |
 | Photorealism matters | Compare equally expressive stylized and realistic returns | Transfer, preference or payment at matched timing. A stylized control needs additional material. |
@@ -21,11 +22,25 @@ Use the four practice sets with fresh calls. Rotate set assignment independently
 `src/app.js` exports `{version:6, units, results}` with newest results first. Preserve the file privately before a reload. The table compares up to six recent GPT desk runs. The full export can include other modes and manually entered Emma ratings. The analyzer handles one file at a time because repeated exports of a tab can overlap.
 
 - `startup` covers permissions plus readiness and uses different provider endpoints. `seconds` is connected time. A failed start may have no row.
+- `limit` is the total ceiling, `anamLimit` the optional shorter video allocation and `voiceFrom` the observed time that direct GPT playback took over. These three values use **seconds**, even when the export’s units label omits the last two. Missing `voiceFrom` means no switch was recorded. Zero is a recorded switch within the first half-second.
 - `gap` is the per-call median of positive gaps from `GapMeter`. Mic RMS must exceed .022 over at least 140 ms, with 100 ms of quiet and no active answer when the candidate is set. Output threshold is .011. Only eligible 100–5,000 ms gaps count. `samples` is their count. Overlaps need explicit annotation. A missing gap is not zero.
 - `delay` uses audio energy correlation between input to the renderer and its audible return. `AudioLab` observes approximately every 20 ms. `matchDelay` needs at least 250 samples and discards weak, edge, silent or ambiguous peaks. A tab scheduling pause can invalidate a window. This cannot measure lip skew. The buffered Sync path skips the estimate.
 - Video dimensions, presented fps and dropped frames reflect delivery. `cues.requests` and failures represent requested control, with separate camera and utterance clocks. `vision.seconds.both` indicates actual shared duration. A momentary overlap deserves different interpretation from a full trial.
 - Rate Voice, Interruptions, Lip sync, Eyes & brows, Cheeks & head, Meaning, Timing, Listening, Uses view, Waits for you, Usefulness, Engagement and Trust where applicable. Unavailable criteria stay missing. Verification is a separate manual task label for the desk preset. High trust on an incorrect answer indicates a risk even when satisfaction rises.
 - The analyzer reports medians of observed **call-level** values and counts, never raw text. It cannot verify custom voices, unique prompts, identical portraits, task order, test-take equality, skill transfer or independent participants. Grouping by gesture setting reflects the run configuration. The operator can change the toggle mid-call. Small aggregates can still be sensitive.
+
+### Interpreting the local summary
+
+The [summary script](../scripts/summarize.mjs) groups selected durations in `condition.limitSeconds` and `condition.anamLimitSeconds`. Missing or unrecognized durations become `null`. Each group reports `voiceFromSeconds` with a count and a median. For example, the following rows all have a 600-second ceiling.
+
+| Planned Anam segment | Observed switch | Output group | Interpretation |
+| --- | --- | --- | --- |
+| Whole call | Absent | `anam` | The avatar was the only output path. The call could still have ended early. |
+| 180 seconds | Absent | `anam` with a 180-second allocation | The caller may have ended first. This group remains separate from whole-call Anam. |
+| 180 seconds | 140 seconds | `anam-to-voice` | The switch occurred early. Check provider or network interruption. |
+| 180 seconds | 180 seconds | `anam-to-voice` | The switch matched the plan. These two switched examples have a median of 160 seconds. |
+
+The reply gap on a switched call combines both playback paths. The cue log and renderer delay describe the avatar portion. Splitting results by observed path is diagnostic. Keep original assignments and count early exits when evaluating a randomized experiment. Otherwise a comparison can favor participants who stayed long enough to switch.
 
 ## Replay and scoring
 

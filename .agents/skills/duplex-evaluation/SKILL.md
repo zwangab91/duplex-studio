@@ -1,6 +1,6 @@
 ---
 name: duplex-evaluation
-description: Design controlled voice versus avatar, camera and screen experiments, compare Nuplex, interpret lip-sync measurements and aggregate Duplex Studio v6 scorecard exports without printing free text.
+description: Design controlled voice, avatar and screen trials, compare Nuplex, interpret lip sync and analyze private v6 scorecards with separate Anam-to-voice results.
 ---
 
 # Test whether the interface helps
@@ -15,6 +15,7 @@ Start with one outcome, comparison and denominator. Choose a task the strongest 
 node .agents/skills/duplex-evaluation/scripts/summarize.mjs /path/to/Duplex-runs.json
 ~~~
 
-4. Report group sizes, missingness, medians, correct and checked counts, high-trust errors and potential confounders. The script groups coarse conditions. Review matching privately before attributing a difference to one variable. Repeated calls by one person are not independent subjects.
+4. Match call limits and planned Anam video time. Check `voiceFrom` for an actual switch, including zero. Keep switched runs out of continuous-avatar comparisons. For a randomized test, preserve assigned groups and report early exits separately.
+5. Report group sizes, missingness, medians, correct and checked counts, high-trust errors and potential confounders. The script groups coarse conditions. Review matching privately before attributing a difference to one variable. Repeated calls by one person are not independent subjects.
 
 End with the best-supported finding, an explicit uncertainty and the smallest experiment that could reverse the conclusion. Never substitute API success, novelty or a cue count for task success.

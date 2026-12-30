@@ -23,11 +23,22 @@ function view(r) {
   if (positive(v.camera)&&positive(v.screen)) return 'separate'
   return positive(v.camera)?'camera':positive(v.screen)?'screen':'none'
 }
+// Keep the analyzer standalone. Never echo unrecognized settings from a file.
+const durations=[60,120,150,180,300,600,900,1800,3600]
+function handoff(r) {
+  return r.mode==='openai' && r.renderer==='anam' && r.voiceOnly!==true &&
+    Number.isInteger(r.voiceFrom) && r.voiceFrom>=0 && r.voiceFrom<=3600
+}
 function condition(r) {
-  const output=r.mode==='nuance'||r.mode==='emma'?'native':
+  const initial=r.mode==='nuance'||r.mode==='emma'?'native':
     r.voiceOnly===true?'voice':pick(r.renderer,['anam','lemon','simli'])
+  const output=handoff(r)?'anam-to-voice':initial
+  const limitSeconds=durations.includes(r.limit)?r.limit:null
+  const split=initial==='anam' && r.mode==='openai' && limitSeconds>150 &&
+    durations.includes(r.anamLimit) && r.anamLimit!==150 && r.anamLimit<limitSeconds
   return {
     mode:pick(r.mode,modes), output, view:view(r),
+    limitSeconds, anamLimitSeconds:split?r.anamLimit:null,
     brief:r.briefPreset==null?null:pick(r.briefPreset,['open','desk','character','shop','custom']),
     voice:r.voice?pick(r.voice,['marin','Fola']):null,
     model:r.avatarModel?pick(r.avatarModel,['cara-4','cara-4.1-express','cwm-1','cwm-1-lite','default','Trinity-2','Simli ID']):null,
@@ -54,6 +65,7 @@ export function summarize(data) {
     const high=trustKnown.filter(r=>r.ratings.Trust>=4)
     return {
       condition:JSON.parse(key), calls:rows.length,
+      voiceFromSeconds:median(rows.filter(handoff).map(r=>r.voiceFrom),n=>n>=0),
       startupMs:median(rows.map(r=>r.startup)),
       callMedianGapMs:median(rows.filter(r=>positive(r.samples)).map(r=>r.gap),n=>Number.isFinite(n)&&n>=100&&n<=5000),
       audioDelayMs:median(rows.map(r=>r.delay)),

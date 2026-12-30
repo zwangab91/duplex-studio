@@ -49,13 +49,35 @@ test('report keeps missing scores distinct from zeros and uses call medians, not
   assert.equal(g.answers['No answer'],1)
 })
 
+test('report separates continuous Anam, planned video time, actual voice handoffs and total limits',()=>{
+  const full={...base,voiceOnly:false,renderer:'anam',limit:600,seconds:240}
+  const split={...full,anamLimit:180}
+  const {groups}=summarize({version:6,results:[
+    full,{...split,seconds:40},{...split,voiceFrom:180},{...split,voiceFrom:140},
+    {...split,anamLimit:60,voiceFrom:0},{...split,limit:900,voiceFrom:180},
+    {...base,limit:600},{...base,limit:120},{...base,limit:120}
+  ]})
+  assert.equal(groups.length,7)
+  assert.deepEqual(groups.map(g=>g.condition.output),[
+    'anam','anam','anam-to-voice','anam-to-voice','anam-to-voice','voice','voice'
+  ])
+  assert.equal(groups[0].condition.anamLimitSeconds,null)
+  assert.equal(groups[1].condition.anamLimitSeconds,180)
+  assert.deepEqual(groups[1].voiceFromSeconds,{n:0,median:null})
+  assert.deepEqual(groups[2].voiceFromSeconds,{n:2,median:160})
+  assert.deepEqual(groups[3].voiceFromSeconds,{n:1,median:0})
+  assert.equal(groups[4].condition.limitSeconds,900)
+  assert.equal(groups[6].calls,2)
+})
+
 test('CLI accepts a single v6 export and withholds arbitrary input fields and error text',t=>{
   const dir=temp(t), marker='PrivateFixtureXYZ'
   const path=join(dir,marker+'.json')
   const run=()=>spawnSync(process.execPath,[analyzer,path],{encoding:'utf8'})
   const privateRow={...base,voice:marker,briefPreset:marker,face:marker,notes:marker,
     prompt:marker,ratings:{[marker]:3},date:marker,portrait:marker,verification:marker}
-  writeFileSync(path,JSON.stringify({version:6,results:[privateRow,{mode:'emma'}]}))
+  const invalidTimes={...privateRow,voiceOnly:false,renderer:'anam',voiceFrom:marker,limit:marker,anamLimit:marker}
+  writeFileSync(path,JSON.stringify({version:6,results:[invalidTimes,{mode:'emma'}]}))
   const ok=run()
   assert.equal(ok.status,0)
   assert.equal(JSON.parse(ok.stdout).rows,2)

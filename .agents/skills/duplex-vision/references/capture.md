@@ -25,6 +25,8 @@ Each committed change sends `session.instructions.append` with `delegation_id:nu
 | Stop both while attaching or close during picker | Invalidate pending work. Stop late tracks. Never reactivate stale sources |
 | Remaining-track restoration fails | Release both visual inputs, preserve voice if healthy |
 | Mute mic | Video continues. Use separate controls to stop sharing |
+| Short Anam segment ends during screen or camera sharing | Local gesture processing and avatar clips stop. The existing GPT peer, video sender, selected sources and mute state remain in effect. |
+| End call or reach the quiet cutoff after switching to voice | Stop all shared tracks, pending captures and microphone. Confirm the original GPT peer closes. |
 | Worker model fails to load | Gesture warning, no fabricated cue, model video can continue |
 
 `LiveView` tracks pending jobs, source identity and a version counter. Dispose tracks synchronously on stop and recheck ownership after each awaited capture or attachment. Clear timers, remove ended handlers, release readers, close frames and clear the canvas. The outbound RTP monitor polls about every 1.6 s. Flat byte counts can indicate a static view or failure. Movement in the preview is weaker evidence than recognition of a fresh fact.
@@ -43,3 +45,4 @@ These are fallible shape measurements for one front-facing person. Do not identi
 2. Hold up a hand mid-sentence or pause to sip. Measure premature interjections, whether the model subsequently resumes and any added waiting. A raised hand is a model perception probe, outside the three local gesture classes.
 3. Share camera only, swap an ordinary object and ask what changed. Stop the camera, then ask what is visible **now**. Distinguish retained context from an active view. Use fresh calls between conditions.
 4. Review `vision.seconds.camera`, `screen` and `both` as separate time buckets. The top-level `camera` and `screen` counters describe starts. Two starts do not imply overlap. Per-source active time includes its individual bucket plus the shared one.
+5. To reproduce the GPT video estimate, add the three time buckets once. An avatar visible on screen does not count as caller video input. Aggregate buckets alone cannot tell which seconds preceded `voiceFrom`. For a controlled comparison, keep the sources fixed through the switch.

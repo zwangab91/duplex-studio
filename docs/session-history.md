@@ -2,7 +2,7 @@
 
 [Project](../README.md) · [Operating guide](field-guide.md) · [Pilot protocol](pilot.md) · [Implementation map](../.agents/skills/duplex-architecture/references/call-path.md)
 
-This is a reconstruction of the prototype work through v6. The repository starts from that source snapshot. The version labels below describe successive experiments, without implying that the earlier versions exist as Git tags. The examples are fictional. No participant transcript, key, portrait upload, private launch URL or recording is part of this record.
+This history covers the experiments that led to v6 and the follow-up work in the public repository. The early version labels describe prototypes. The linked commits below identify changes made after the first source snapshot. Examples are fictional. Private conversations, credentials, portraits, launch URLs and recordings stay out of the history.
 
 ## What started the work
 
@@ -22,11 +22,27 @@ The most revealing systems test is a correction. A caller says Saturday, then ch
 | v6 | A coworker should see the task and the person at once | Composited two sources into one outgoing video track, independent stop controls, four practice datasets, actual overlap timing and a comparison table | Fine print, brief gestures, latency and real user value still need controlled testing. |
 | Launch follow-up | A downloaded duplicate was blocked by macOS while an older server was running | The locally built launcher matched source and the source archive. Opening that original in Finder produced a v6 Chrome tab on another loopback port. | The check confirmed startup only. It did not benchmark a call or verify the blocked copy. |
 
+## v6 updates
+
+| Change | User problem | Shipped behavior |
+| --- | --- | --- |
+| [Browser preview and Codespaces](https://github.com/zwangab91/duplex-studio/commit/4a64699ff780b21688385cae1d634c9e7c154623) | The research tools and Studio serve different purposes. | [GitHub Pages](https://zwangab91.github.io/duplex-studio/studio/) supports local phrase rehearsal and manual scoring. It takes no keys. A private Codespace can run the full server. |
+| [Live hosting](https://github.com/zwangab91/duplex-studio/commit/d86838b131374735ee06656c08454d172dcb72b4) | Visitors needed a running server to make live calls. | [Vercel](https://duplex-studio.vercel.app/) serves the client and handles setup with each visitor’s keys. Browser connections carry the media. The separate [rehearsal project](https://github.com/zwangab91/duplex-rehearsal) owns the subscription experiment. |
+| [Remembered keys](https://github.com/zwangab91/duplex-studio/commit/4a02f087bd6f6fa0f611d91afbd0d4e4b08f196f) | Replacing a secret after each refresh was impractical. | Hosted users can choose one hour in the tab or opt into a 30-day browser copy per provider field. A temporary override in a tab takes precedence. Removing the copy leaves the provider key active. |
+| [Nuplex diagnostics](https://github.com/zwangab91/duplex-studio/commit/28075a6aec2beb3dd4ea1cf3ade4a908aa8d930f) | A generic connection failure led people to replace working keys. | **Check key** reads usage. **Check brief** requests and discards a session token. English presets, a selected time limit and stage-specific errors separate setup issues from microphone or media failures. |
+| [GPT-Live call duration](https://github.com/zwangab91/duplex-studio/commit/71886b01b520ebf658144be53a9ee4e37f824fc8) | Two minutes cut off useful conversations. Anam also had its own fixed request limit. | GPT callers can choose longer durations, see estimated voice costs and optionally continue by voice after a shorter Anam segment. The two-minute default stays in place. Longer calls have a quiet timer and keep the original total deadline. |
+
+**How to reproduce the handoff.** Set a ten-minute GPT call with Anam for the first three minutes. With a healthy model connection, the avatar ends and GPT continues on the original peer. The shared screen and camera stay active until stopped. The scorecard records `anamLimit` for the plan and `voiceFrom` for the actual switch, both in seconds. If a caller hangs up after one minute, the plan alone supplies no evidence that a switch took place.
+
+**Evidence from the duration release.** A clean rebuild passed 108 offline tests. The live UI retained both selections across a refresh and kept voice-only settings separate. Mock sessions covered early and scheduled Anam closure, the uninterrupted GPT peer, active sharing and final teardown. Real handoff sound quality, vendor billing and long-session reliability still need a live test.
+
+**Scorecard follow-up.** The [local analyzer](../.agents/skills/duplex-evaluation/scripts/summarize.mjs) previously combined switched runs with continuous Anam runs. The [regression test](../tests/tools.test.mjs) now separates nine synthetic calls into seven groups by configuration and observed playback. This verifies grouping logic only. Use the [trial protocol](../.agents/skills/duplex-evaluation/references/trials.md) before interpreting a comparison.
+
 ## Questions that were answered
 
 **Why only headphones?** The original fictional salesperson could answer only from its catalog and redirect unrelated requests. It followed that instruction even when the caller repeatedly said they were changing topics. The diagnostic is to change the brief while keeping the model and renderer constant. General conversation still has no live local search. Switching personas cannot provide restaurant availability.
 
-**Why is a secret missing after refresh?** A password field intentionally looks empty after saving. Status reports presence. Early temporary-only sessions could be lost. In v6 a saved Keychain item survives restarts on the same Mac account. A masked dashboard entry or tracking ID cannot be used as the original value. For an unsaved, lost secret, replace it once through the provider, verify the new one, and retire the old one through that provider.
+**Why is a secret missing after refresh?** A password field intentionally looks empty after saving. Check the status and expiry first. The hosted browser copy, local Mac Keychain and private Codespace belong to separate environments. A masked dashboard entry or tracking ID cannot substitute for a secret. If every copy is lost, replace it once through the provider, verify the replacement and retire the old one.
 
 **Why did the two visual inputs compete?** The original client switched the source attached to one video sender. v6 creates a single outgoing picture with both views. The face receives less detail and the dashboard has fewer usable pixels. This is a client choice. It does not establish a universal limit on model inputs.
 

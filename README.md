@@ -10,7 +10,7 @@ The GitHub Pages preview lets you record and replay a phrase, adjust expression 
 
 **Try the research tools in your browser** · [Digital Human Economics](https://zwangab91.github.io/duplex-studio/Digital-Human-Economics.html) · [Duplex Decision Lab](https://zwangab91.github.io/duplex-studio/Duplex-Decision-Lab.html)
 
-[Quick start](#quick-start) · [Operator guide](docs/field-guide.md) · [Session history](docs/session-history.md) · [Reusable skills](#reusable-skills) · [Founder research](#founder-research)
+[Quick start](#quick-start) · [Longer calls](#longer-gpt-live-calls) · [Operator guide](docs/field-guide.md) · [What changed in v6](docs/session-history.md#v6-updates) · [Reusable skills](#reusable-skills) · [Founder research](#founder-research)
 
 ## How the project started
 
@@ -42,9 +42,15 @@ Studio processes credentials on Vercel. Anyone with access to this browser profi
 
 ### Longer GPT-Live calls
 
-Choose **GPT-Live-1.2 → Call limit → 10 minutes**. Studio starts at two minutes and remembers your selection in this browser separately for each voice and avatar combination. Voice only and Anam offer up to 60 minutes, LemonSlice up to 30 and Simli up to 10. Your provider can stop sooner.
+Select **GPT-Live-1.2** and set **Call limit** before starting. The default is two minutes. Studio remembers durations in this browser by mode and renderer, independently of the **Remember on this device** option for keys. Changing the portrait or named voice keeps the same limit. Switching from Anam to voice only loads a separate preference.
 
-With Anam, try **Anam video → First 3 minutes**. GPT keeps the same conversation, microphone and any shared views after the avatar disconnects. **Whole call** ends both together if Anam stops early. For continuous video, check the [Anam per-call limits and spending controls](https://anam.ai/pricing).
+| What you want | Try these settings | What ends the call |
+| --- | --- | --- |
+| A longer conversation without avatar charges | **Voice only → 10 minutes** | The GPT session or Studio timer ends. Camera and screen sharing remain available. |
+| A face for the opening, then voice | **Anam → 10 minutes → Anam video → First 3 minutes** | GPT continues on the same connection when Anam stops. The microphone and any shared views stay active until you stop them or end the call. |
+| A face throughout | **Anam → 10 minutes → Anam video → Whole call** | If Anam stops early, Studio ends the conversation too. Check [Anam plan limits](https://anam.ai/pricing). |
+
+Studio offers up to **60 minutes** for GPT voice only or GPT with Anam, **30** with LemonSlice and **10** with Simli. Providers can end a session sooner. The Anam video menu appears for GPT calls over 2½ minutes. Gemini, Nuplex and Mirror retain the 1, 2 and 2½ minute choices. Sync tests follow the recorded take.
 
 Ten active minutes cost about $0.50 for GPT-Live audio or $0.70 with camera or screen input throughout at [standard rates](https://developers.openai.com/api/docs/pricing#live-session-duration). The timer estimates only GPT-Live duration. Avatar, tool and backend charges are separate. Calls longer than 2½ minutes stop after 90 quiet seconds and warn before disconnecting. See the [cost controls](docs/field-guide.md#longer-gpt-live-calls).
 
@@ -114,12 +120,12 @@ flowchart TD
     Voice -->|"Generated audio"| Bridge["Browser PCM bridge"]
     Bridge --> Face
     Director -->|"Supported cues"| Face
-    Voice -->|"Voice-only mode"| Play["Playback and scorecard"]
+    Voice -->|"Voice only or after Anam ends"| Play["Playback and scorecard"]
     Face -->|"Returned sound and video"| Play
 ~~~
 
 1. **Setup.** The browser requests sessions through the selected backend. The hosted function checks the production domain, request origin and tab ID. The desktop launcher also requires a per-launch value. The server exchanges credentials for SDP answers, short-lived grants or session material. Live media generally flows between the browser and providers. See [API implementation](src/api.js).
-2. **Speech.** In avatar mode, the raw model track stays muted. A worklet filters and resamples it to 16 kHz, mono, signed little-endian PCM. Forty-millisecond packets feed either a continuous stream or an utterance detector. Only the rendered return is audible.
+2. **Speech.** While the avatar is active, the raw model track stays muted. A worklet filters and resamples it to 16 kHz, mono, signed little-endian PCM. Forty-millisecond packets feed either a continuous stream or an utterance detector. Only the rendered return is audible. At a planned switch to voice, Studio stops the renderer, recording and local gesture processing, then plays the existing GPT track directly.
 3. **Performance.** English and Chinese caption rules request expression changes. A separate optional local camera worker detects sustained smile movement, brow lifts and nods during listening gaps. These are motion cues. Their timing and visual effect need human review.
 4. **Vision.** For GPT calls a single reserved video sender carries either input directly. With both active, a 1600 × 800 canvas places the whole screen on the left and the camera on the right at up to 12 fps. This avoids covering content and reduces space for small text. Disable the camera when fine detail matters.
 5. **Review.** The scorecard keeps per-run measurements and ratings in the tab. Audio correlation estimates the delay of the audio path. Lip alignment requires a visual check. Clips, cue logs and answer verification support different parts of the evaluation.
@@ -186,11 +192,14 @@ npm run build:vercel
 npm run build:pages
 ~~~
 
-The build requires Bash. It regenerates [worker/index.js](worker/index.js) from `src/` and recreates `dist/`. Commit the regenerated worker with source changes. The validator imports the deployment artifact and checks its fetch handler. The automated tests use synthetic audio, mock browser and provider objects and local files. They include five checks for the portable tools and internal documentation links. They do not establish live compatibility, perceptual parity or market demand. The packaging command recreates `dist/` with the standalone Mac launcher and a browser-check page. It does not sign or notarize the launcher.
+The build requires Bash. It regenerates [worker/index.js](worker/index.js) from `src/` and recreates `dist/`. Commit the regenerated worker with source changes. The validator imports the deployment artifact and checks its fetch handler. The offline suite exercises media, provider requests, hosted key handling, portable tools and internal documentation links with synthetic inputs. Provider access, perceptual quality and market demand need separate evidence. Packaging rebuilds `dist/` with an unsigned Mac launcher and a browser-check page. Run the Vercel and Pages builds after packaging to keep both outputs.
+
+The [release checklist](.agents/skills/duplex-operations/references/operations.md#build-and-publish) covers source, Vercel and GitHub Pages. A commit to `main` confirms source history. Check the public deployment separately when the application changes.
 
 | Where | Responsibility |
 | --- | --- |
-| [server.mjs](server.mjs) · [src/api.js](src/api.js) | Loopback adapter, Keychain and tab storage, routes, provider requests, error redaction |
+| [api/studio.js](api/studio.js) · [vercel.json](vercel.json) | Hosted API, production origin checks, encrypted cookies and per-tab expression controls |
+| [server.mjs](server.mjs) · [Codespaces](.devcontainer/studio.mjs) · [src/api.js](src/api.js) | Private Node entry points, local key handling, shared routes, provider requests and safe errors |
 | [src/app.js](src/app.js) · [src/index.html](src/index.html) · [src/style.css](src/style.css) | Briefs, faces, permissions, controls, run descriptions, ratings and export |
 | [src/transport.js](src/transport.js) · [src/media.js](src/media.js) · [src/pcm.js](src/pcm.js) | Call lifecycle, peer connections, caption normalization, measurement and resampling |
 | [src/avatars.js](src/avatars.js) · [src/faces.js](src/faces.js) · [src/expression.js](src/expression.js) | Renderer adapters, presets, speech segmentation and performance direction |
@@ -198,7 +207,7 @@ The build requires Bash. It regenerates [worker/index.js](worker/index.js) from 
 | [src/review.js](src/review.js) · [src/practice.html](src/practice.html) | Returned clips, reusable PCM takes, frame observations and fictional tasks |
 | [tests](tests) · [scripts](scripts) | Offline regression tests, bundling and artifact validation |
 
-To review one private v6 scorecard export locally, supply its path to the optional [summary tool](.agents/skills/duplex-evaluation/scripts/summarize.mjs). It reports condition counts, missing ratings, timing medians and high-trust errors. It omits free text, face IDs and file paths. Scores from repeated calls are descriptive.
+To review one private v6 scorecard export locally, supply its path to the [summary tool](.agents/skills/duplex-evaluation/scripts/summarize.mjs). It reports sample counts, timing medians, ratings and high-trust errors. It separates call limits, planned Anam durations and observed switches to voice (`anam-to-voice`). A planned switch alone cannot show how much video a caller saw. See the [scorecard contract](.agents/skills/duplex-evaluation/references/trials.md#scorecard-contract). Free text, face IDs and file paths stay out of the report.
 
 ~~~sh
 node .agents/skills/duplex-evaluation/scripts/summarize.mjs /path/to/Duplex-runs.json

@@ -18,7 +18,9 @@ The hosted app accepts portraits up to 4 MB. The [GitHub Pages preview](https://
 
 ## Longer GPT-Live calls
 
-Select **GPT-Live-1.2** and choose **Call limit** before starting. Try 10 minutes first. The browser remembers the duration for each setup if site storage is available. It keeps **Voice only** separate from **Voice + face**. To return to the initial setting, choose **2 minutes**. Reload after changing a preference in another tab.
+Select **GPT-Live-1.2** and choose **Call limit** before starting. Try 10 minutes first. The menu offers up to 60 minutes with voice only or Anam, 30 with LemonSlice and 10 with Simli. Provider limits can shorten any of these. With Anam, choose more than 2½ minutes to reveal **Anam video**. Select a video duration shorter than the call to keep talking after the avatar ends.
+
+Studio saves seconds separately for each mode and renderer in the browser. Changing faces within Anam retains the same time settings. Switching to **Voice only** uses a separate choice. **Remember on this device** controls keys independently. To reset the duration, select **2 minutes**. When returning to a longer call, check the Anam video selection again. Reload to see changes made in another tab.
 
 | Goal | Settings |
 | --- | --- |
@@ -28,9 +30,11 @@ Select **GPT-Live-1.2** and choose **Call limit** before starting. Try 10 minute
 
 Choosing a shorter Anam segment lets the microphone and any camera or screen share stay connected to OpenAI after Anam ends. This also applies if Anam loses its connection after the conversation is live. No avatar restarts automatically. Starting a call still requires the selected avatar to connect. If setup fails, use **Voice only** to skip the avatar. When a switch occurs mid-sentence, the difference in audio delay can cut off part of a word.
 
-The pre-call estimate shows [published GPT-Live rates](https://developers.openai.com/api/docs/pricing#live-session-duration) for a fully active call. During a call and in Scorecard, Studio estimates $0.05 per minute plus $0.02 for each minute with camera, screen or both. Combined input counts once. The estimate includes the standard 15-second initialization minimum and excludes backend, tools, avatar and transport. Provider clocks can differ. On paid Anam plans you can cap extra minutes in Account Settings. Free has 30 minutes per month and a 3-minute session limit. Starter and Explorer have 5- and 10-minute session limits.
+The pre-call estimate shows [GPT-Live rates](https://developers.openai.com/api/docs/pricing#live-session-duration) for a fully active call. The clock and Scorecard estimate $0.05 per minute plus $0.02 for each minute with camera, screen or both. Combined input counts once. For ten minutes with five minutes of screen sharing, the estimate is **$0.60**. Seeing the avatar adds no GPT video input by itself. The [initial 15 seconds](https://developers.openai.com/api/docs/guides/voice-latency-cost) count toward duration. Backend, tools, avatar and transport charges are separate. Provider clocks can differ.
 
-For calls over 2½ minutes the last 30 seconds count down. If neither side produces audible activity for 70 seconds, Studio gives a 20-second warning. Speak or select **Stay connected** to reset the quiet timer. The total limit stays fixed. Noise can keep the call awake and suspended tabs can delay a browser timer. Muting leaves the call active. Select **End call** when done and use provider-side spending controls where available.
+Check [Anam pricing and limits](https://anam.ai/pricing) before budgeting. Free has 30 minutes per month and a 3-minute session limit. Starter and Explorer have 5- and 10-minute session limits. Paid plans offer an extra-minute spending cap in Account Settings.
+
+For calls over 2½ minutes, Studio counts down the last 30 seconds. When the quiet cutoff comes first, 70 seconds without detected audio triggers a 20-second warning. Speak or select **Stay connected** to reset the quiet timer. The total limit stays fixed. Screen activity alone cannot reset the timer. Noise can keep a call awake and suspended tabs can delay a browser timer. Muting leaves the call active. Select **End call** when done and use provider-side spending controls where available.
 
 ## Run on your own computer
 
@@ -123,7 +127,7 @@ Do not count a cue in a log as a visible response. For each category, score 1 if
 ### What each renderer can control
 
 - **Anam** is selected initially. Match speech adds [Director Notes](https://anam.ai/docs/personas/director-notes), separate speaking and listening styles and configurable expressivity. Live cues are requested on the current speech sequence. Scripted takes send absolute offsets within the phrase.
-- **LemonSlice flagship** uses separate speaking and listening prompts. Where a session ID is available, the local server sends changes from fixed sets of speaking and listening prompts through its [control endpoint](https://lemonslice.com/docs/api-reference/control-session). A network round trip and rendering ahead can shift or miss a change. A provider that ignores prompts can still return video.
+- **LemonSlice flagship** uses separate speaking and listening prompts. Where a session ID is available, the Studio server sends changes from fixed sets of speaking and listening prompts through the [control endpoint](https://lemonslice.com/docs/api-reference/control-session). A network round trip and rendering ahead can shift or miss a change. A provider that ignores prompts can still return video.
 - **LemonSlice CWM-1 and CWM-1 Lite** use the [natural action engine](https://lemonslice.com/docs/reference/cwm-1) in Match speech. The app maps cues to actions such as an eyebrow lift, smile or lean. An action can affect the body more than the face. During a live conversation, the browser also sends speaking or idle state via a targeted LiveKit data message. The viewer cannot publish microphone audio or camera video. CWM availability depends on the LemonSlice plan.
 - **Simli** remains an audio-driven comparison with no timed expression commands in this integration. **Nuplex** keeps its native behavior. **Mirror** has no speech transcript, so any extra direction is limited to session style and native motion.
 
@@ -162,7 +166,14 @@ For LemonSlice, use one LiveKit Cloud project. In its settings, copy the project
 
 The Mac launcher stores one generic password per saved field under the version-independent service `com.duplex-studio.local.credentials.v1`. The Keychain Access labels start with “Duplex Studio - ”. Only the local server talks to the built-in macOS security tool. It passes values through standard input, checks presence using metadata, and retrieves credentials for the requested provider. Keychain is a convenience for a trusted, single-user Mac. Other software running under your login may also be able to use its items. Keep the private launcher link to yourself. The app puts only random session identifiers in browser session storage. Browser key fields are cleared when the dialog closes.
 
-Credential priority is a temporary tab entry, then a saved Keychain entry, then a server environment variable. The source version lists optional variables in .env.example. The standalone build accepts exported environment variables and ignores .env files. The hosted adapter expects a separately configured, authenticated environment. Keep keys out of chat, exports and source control.
+| Where you run Studio | Where it looks for a key, in order |
+| --- | --- |
+| Vercel live site | Temporary tab entry, then the remembered entry for that provider field in this browser profile. The app ignores server provider keys. |
+| Private Codespace | Temporary tab entries in server memory only. Keep port 4173 private. |
+| Local computer | Temporary tab entry, macOS Keychain if available, then a server environment variable. The source server can load a local `.env`. The standalone build uses exported variables. |
+| GitHub Pages or local browser check | Neither accepts keys or starts provider calls. |
+
+For a missing key, check the current site, browser profile and temporary overrides first. A saved status tells you that a value exists. It cannot confirm that the provider still accepts it. See [Nuplex diagnostics](../.agents/skills/duplex-voice/references/voice-contracts.md#nuplex-reference) for a check without starting a call. Keep secrets out of chat, exports and source control.
 
 Use **End call** to disconnect. Avatar streaming, voice models, media transport and custom face creation may each incur charges. Provider billing may include connection time. LemonSlice gets an explicit terminate command and has a 45-second idle timeout. The browser's timer cannot guarantee a spending ceiling. Check the provider dashboard if startup or disconnection fails. The default live limit is two minutes after connection.
 
@@ -183,6 +194,12 @@ Use **End call** to disconnect. Avatar streaming, voice models, media transport 
 - Sync test sends the prepared phrase ahead. LemonSlice uses a 640 ms lead to time the gesture requests. Both its baseline and directed conditions use the same pacing. Live voices arrive at conversational speed. The original integration notes cited an Anam initial buffer of 480 ms per sequence. Recheck that figure with the provider before using it as a timing assumption. Real-time behavior can differ from an offline phrase test. Re-encoding can also affect clip timing. Check the live experience before drawing conclusions.
 
 Scorecard keeps the four latest captured clips in tab memory. Remove a result or reload the page to discard its clip. A phrase copied with Reuse voice is separate and can be discarded from Sync test. **Download clip** saves one local video. **Save results** exports settings, face IDs, prompts, cue labels, timing, ratings and notes with no keys, transcripts, media or signed URLs. The app excludes camera and screen tracks from recorded clips. Spoken replies and captions can still mention things you shared. No clips are uploaded for analysis. The providers process their own streams according to their respective policies.
+
+### Reading a call that switched to voice
+
+In **Scorecard**, look for **Voice only from** and the switch time. In the exported JSON, `limit` is the total ceiling, `anamLimit` is the optional planned video duration and `voiceFrom` is the observed switch time. All three are in seconds. A call that ended before the switch can have `anamLimit` but no `voiceFrom`. When a switch occurs, clip capture and avatar cues stop. A recording can still be saved if it contains usable media.
+
+Use the [local analyzer](../.agents/skills/duplex-evaluation/SKILL.md) to separate these runs. A switched call combines two playback paths. Its overall reply gap cannot tell you how quickly either path responded on its own.
 
 ## Implementation and verification
 

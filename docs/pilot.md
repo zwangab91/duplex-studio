@@ -10,6 +10,8 @@ Look for paid-media agencies with at least six client-facing staff, recurring li
 
 ## Run a two-minute rehearsal
 
+Fix **Call limit → 2 minutes** on both the voice and avatar setups before the trial. The browser remembers each choice independently. Keep the face visible for the whole avatar condition. If testing a short face-to-face opening, make that a separate comparison and record when the switch actually happened. The worked costs below assume a full avatar session.
+
 For four ready-made cases, open [Duplex Decision Lab](https://zwangab91.github.io/duplex-studio/Duplex-Decision-Lab.html) and choose **Pilot kit**. It generates separate learner reports and facilitator briefs. Keep the scoring key and participant assignments with the facilitator.
 
 Give the learner only this table and a request to defend next month's budget. The AI plays the **client**. This reverses the built-in Desk coworker role.
